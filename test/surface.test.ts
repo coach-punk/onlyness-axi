@@ -84,6 +84,30 @@ describe("narrated spatial surface templates", () => {
     expect(visible).not.toMatch(/[—–]/);
   });
 
+  it("renders intro guide modal dialog, persistent guide banner, ember pulse CSS, and toast region", () => {
+    const html = renderWorkshop(richSession(), { live: true, token: "tok_guide_1" });
+    expect(html).toContain('<dialog id="intro-dialog"');
+    expect(html).toContain('closedby="any"');
+    expect(html).toContain('aria-labelledby="intro-dialog-title"');
+    expect(html).not.toMatch(/<dialog[^>]*role="dialog"/);
+    expect(html).not.toMatch(/<dialog[^>]*aria-modal/);
+    expect(html).toContain('id="btn-open-guide"');
+    expect(html).toContain('command="show-modal"');
+    expect(html).toContain('commandfor="intro-dialog"');
+    expect(html).toContain('id="btn-toggle-tips"');
+    expect(html).toContain('id="step-guide-banner"');
+    expect(html).toContain('id="step-guide-text"');
+    expect(html).toContain('<div id="toast-region" class="toast-region" role="region" aria-label="Notifications"></div>');
+    expect(html).toContain('id="toast-live-polite"');
+    expect(html).toContain('id="toast-live-assertive"');
+    expect(html).toContain('setAttribute("popover", "manual")');
+    expect(html).toContain(":is(:popover-open, .\\:popover-open)");
+    expect(html).toContain("transition-behavior: allow-discrete");
+    expect(html).toContain("@starting-style");
+    expect(html).toContain("overscroll-behavior: contain");
+    expect(html).toContain("@keyframes ember-beacon");
+  });
+
   it("uses authenticated token paths and EventSource in live mode", () => {
     const html = renderWorkshop(richSession(), { live: true, token: "tok_secret_123" });
     expect(html).toContain("tok_secret_123");

@@ -210,6 +210,10 @@ ${workshopCss()}
       <div class="session-meta">
         <span>Entry: <strong id="entry-kind">${escapeHtml(session.entry)}</strong></span>
         <span>Coach budget: <strong id="coach-budget-header" class="tabular">${session.coachBudget.used}/${session.coachBudget.max}</strong></span>
+        <div class="header-actions">
+          <button type="button" class="btn--ghost btn--compact" id="btn-toggle-tips" aria-pressed="true">Tips: On</button>
+          <button type="button" class="btn--secondary btn--compact" id="btn-open-guide" command="show-modal" commandfor="intro-dialog">Guide</button>
+        </div>
       </div>
     </div>
     <nav class="step-rail" aria-label="Workshop steps">
@@ -233,6 +237,14 @@ ${workshopCss()}
           <p class="compass-val" id="compass-solved">${escapeHtml(stand.solved || "Not defined yet")}</p>
         </div>
       </section>
+
+      <div id="step-guide-banner" class="guide-banner">
+        <div class="guide-banner__body">
+          <span class="guide-banner__tag">Next</span>
+          <p id="step-guide-text" class="guide-banner__text">Follow the highlighted control to complete this step.</p>
+        </div>
+        <button type="button" class="btn--ghost btn--compact" id="btn-guide-focus">Highlight control</button>
+      </div>
 
       <!-- ACT 0: PEPSI PARADOX -->
       <section id="sec-paradox" class="well${show(step, "paradox")}" aria-labelledby="h-paradox">
@@ -268,7 +280,7 @@ ${workshopCss()}
           </div>
         </div>
 
-        <label class="check-row" for="paradoxAck">
+        <label class="check-row" id="paradox-ack-row" for="paradoxAck">
           <input type="checkbox" id="paradoxAck" ${session.paradoxAck ? "checked" : ""} />
           <span>I acknowledge the Pepsi Paradox: being measurably better on an existing axis is not onlyness.</span>
         </label>
@@ -403,7 +415,7 @@ ${workshopCss()}
           <input type="text" id="off-axis-label" value="${escapeHtml(off.axisLabel ?? "")}" placeholder="Self-service vending theater instead of dealership negotiation" />
         </div>
 
-        <div class="spatial-frame">
+        <div class="spatial-frame" id="off-axis-frame">
           <svg id="svg-off-axis-2d" class="spatial-svg" viewBox="0 0 600 320" role="img" aria-label="Interactive 2D spatial map for stepping off the Axis of Better">
             <title>2D Off-Axis Spatial Leap</title>
             <line x1="56" y1="36" x2="56" y2="262" stroke="var(--color-rule)" stroke-width="1" />
@@ -561,11 +573,11 @@ ${workshopCss()}
         </div>
         <div class="formula-preview" id="pitch-statement-display">${escapeHtml(session.statement || "No statement yet.")}</div>
         <div class="field-grid">
-          <label class="check-row" for="sat-stand"><input type="checkbox" id="sat-stand" ${sat.stand ? "checked" : ""} /><span>Satisfied with Step 1: Stand (who hurts and solved state)</span></label>
-          <label class="check-row" for="sat-axis"><input type="checkbox" id="sat-axis" ${sat.axis ? "checked" : ""} /><span>Satisfied with Step 2: Axis of better and plotted rivals</span></label>
-          <label class="check-row" for="sat-off"><input type="checkbox" id="sat-off" ${sat.off_axis ? "checked" : ""} /><span>Satisfied with Step 3: Stepping off the axis</span></label>
-          <label class="check-row" for="sat-only"><input type="checkbox" id="sat-only" ${sat.onlyness ? "checked" : ""} /><span>Satisfied with Step 4: Onlyness draft and truthmode proof</span></label>
-          <label class="check-row" for="sat-stmt"><input type="checkbox" id="sat-stmt" ${sat.statement ? "checked" : ""} /><span>Satisfied with the final statement wording</span></label>
+          <label class="check-row" id="sat-stand-row" for="sat-stand"><input type="checkbox" id="sat-stand" ${sat.stand ? "checked" : ""} /><span>Satisfied with Step 1: Stand (who hurts and solved state)</span></label>
+          <label class="check-row" id="sat-axis-row" for="sat-axis"><input type="checkbox" id="sat-axis" ${sat.axis ? "checked" : ""} /><span>Satisfied with Step 2: Axis of better and plotted rivals</span></label>
+          <label class="check-row" id="sat-off-row" for="sat-off"><input type="checkbox" id="sat-off" ${sat.off_axis ? "checked" : ""} /><span>Satisfied with Step 3: Stepping off the axis</span></label>
+          <label class="check-row" id="sat-only-row" for="sat-only"><input type="checkbox" id="sat-only" ${sat.onlyness ? "checked" : ""} /><span>Satisfied with Step 4: Onlyness draft and truthmode proof</span></label>
+          <label class="check-row" id="sat-stmt-row" for="sat-stmt"><input type="checkbox" id="sat-stmt" ${sat.statement ? "checked" : ""} /><span>Satisfied with the final statement wording</span></label>
         </div>
         <div class="actions-row">
           <button type="button" class="btn--primary" id="btn-submit-satisfaction">Save satisfaction</button>
@@ -641,6 +653,53 @@ ${workshopCss()}
   </div>
 </div>
 
+<dialog id="intro-dialog" class="intro-dialog" closedby="any" aria-labelledby="intro-dialog-title">
+  <div class="intro-dialog__head">
+    <h2 id="intro-dialog-title">Welcome to the Onlyness Workshop</h2>
+    <button type="button" class="btn--ghost btn--compact intro-dialog__close" id="btn-intro-close" aria-label="Close workshop guide">${ICON_CLOSE}</button>
+  </div>
+  <div class="intro-dialog__body">
+    <p class="stage-lead" style="margin-bottom: 0;">Move from competing on the crowded Axis of Better to an uncontested 2D off-axis claim, stress-test it in Truthmode, and leave with a shareable pitch.</p>
+    <div class="intro-grid">
+      <div class="intro-card">
+        <h3>1. Workshop stage (left)</h3>
+        <p>Complete the active step here. Toggle charts, drag markers on the spatial map, or fill the fields. Watch for the glowing ember ring showing what to click next.</p>
+      </div>
+      <div class="intro-card">
+        <h3>2. Save vs. Next step</h3>
+        <p>In live mode, Save syncs your draft to the coach while staying on the step, and Next step saves and advances when ready. In standalone mode, Save copies a command to paste into your coach chat.</p>
+      </div>
+      <div class="intro-card">
+        <h3>3. Coach drawer (right)</h3>
+        <p>Read coach notes, track your 3 coaching turns per step, or reply directly if you want pushback or worked examples.</p>
+      </div>
+      <div class="intro-card">
+        <h3>4. Narrator bar (bottom)</h3>
+        <p>Live captions follow every move. Turn Voice on or click Replay to hear the British narrator aloud.</p>
+      </div>
+    </div>
+    <ol class="intro-flow" aria-label="Workshop progression">
+      <li>Act 0: Paradox and Arena</li>
+      <li>Step 1: Stand</li>
+      <li>Step 2: Axis of Better</li>
+      <li>Step 3: Off-axis leap</li>
+      <li>Step 4: Onlyness draft</li>
+      <li>Truthmode stress test</li>
+      <li>Pitch deliverable</li>
+    </ol>
+    <p class="field-hint" style="margin-top: 0;">Guided tips and button highlights can be toggled anytime with Tips in the header, and this screen can be reopened from Guide.</p>
+  </div>
+  <form method="dialog" class="intro-dialog__actions" id="intro-dialog-form">
+    <button type="submit" value="start" class="btn--primary" id="btn-intro-start" autofocus>Start workshop</button>
+    <button type="submit" value="start-voice" class="btn--secondary" id="btn-intro-voice">${ICON_SPEAKER}<span>Start with narrator voice</span></button>
+  </form>
+</dialog>
+
+<div id="toast-region" class="toast-region" role="region" aria-label="Notifications"></div>
+<p class="visually-hidden">Workshop notifications</p>
+<div id="toast-live-polite" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+<div id="toast-live-assertive" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
+
 <script id="session-data" type="application/json">${safeJsonScript(session)}</script>
 <script id="runtime-config" type="application/json">${safeJsonScript({
     live: isLive,
@@ -665,12 +724,422 @@ ${narratorClientScript()}
   var rules = cfg.rubricRules || {};
   var scripts = cfg.narratorScripts || {};
   var DRAFT_KEY = "onlyness_draft_" + (state.id || "default");
+  var INTRO_SEEN_KEY = "onlyness_intro_seen_v1";
+  var TIPS_KEY = "onlyness_tips_enabled";
   var statusEl = document.getElementById("status");
   var feedbackEl = document.getElementById("step-feedback");
+  var introDialog = document.getElementById("intro-dialog");
+  var toastRegion = document.getElementById("toast-region");
+  var toastLivePolite = document.getElementById("toast-live-polite");
+  var toastLiveAssertive = document.getElementById("toast-live-assertive");
+  var tipsBtn = document.getElementById("btn-toggle-tips");
+  var guideBannerText = document.getElementById("step-guide-text");
+  var guideFocusBtn = document.getElementById("btn-guide-focus");
+  var supportsNativePopover = typeof HTMLElement !== "undefined" && (typeof Object.hasOwn === "function" ? Object.hasOwn(HTMLElement.prototype, "popover") : Object.prototype.hasOwnProperty.call(HTMLElement.prototype, "popover"));
   var dirtyFields = {};
   var spokenHints = {};
   var checkedStatements = {};
   var swapRivalIdx = 0;
+  var tipsEnabled = true;
+  try {
+    tipsEnabled = localStorage.getItem(TIPS_KEY) !== "0";
+  } catch (e) { tipsEnabled = true; }
+  var paradoxRevealedLocally = Boolean(state.paradoxRevealed);
+  var bradTried = false;
+  var lastGuideKey = "";
+  var currentGuidance = null;
+  var guideDebounceTimer = null;
+  var activeCueEl = null;
+  var activeToasts = [];
+  var toastSeq = 0;
+  var lastNonToastFocus = null;
+  var pendingGuideAfterDialog = false;
+  var lastCoachCount = Array.isArray(state.coachLog) ? state.coachLog.filter(function (e) { return e && e.role === "coach"; }).length : 0;
+  var wasChillOffered = Boolean(state.chillOfferedAt);
+  var wasExhausted = Boolean(state.coachBudget && state.coachBudget.used >= state.coachBudget.max);
+
+  document.addEventListener("focusin", function (evt) {
+    if (!evt.target || !(evt.target instanceof Element)) return;
+    if (toastRegion && toastRegion.contains(evt.target)) return;
+    if (introDialog && introDialog.open && introDialog.contains(evt.target)) return;
+    lastNonToastFocus = evt.target;
+  });
+
+  var supportsDisplayTransition;
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS || typeof window.CSS.supports !== "function" || !window.CSS.supports("transition-behavior", "allow-discrete") || !document.body) {
+      return false;
+    }
+    var probe = document.createElement("div");
+    probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = "none";
+    supportsDisplayTransition = getComputedStyle(probe).display === "block";
+    probe.remove();
+    return supportsDisplayTransition;
+  }
+
+  function supportsTopLayerExit() {
+    return Boolean(window.CSS && typeof window.CSS.supports === "function" && window.CSS.supports("overlay", "auto") && canTransitionDisplay());
+  }
+
+  function closeTopLayer(element, opts) {
+    if (!element) return;
+    opts = opts || {};
+    var isDialog = element.tagName === "DIALOG";
+    function finalize() {
+      if (isDialog) {
+        if (typeof element.close === "function" && element.open) {
+          if (opts.returnValue !== undefined) element.close(opts.returnValue);
+          else element.close();
+        } else {
+          element.removeAttribute("open");
+        }
+      } else {
+        if (supportsNativePopover && typeof element.hidePopover === "function") {
+          try { element.hidePopover(); } catch (e) {}
+        } else {
+          element.classList.remove(":popover-open");
+        }
+      }
+      if (typeof opts.onClosed === "function") opts.onClosed();
+    }
+    if (!supportsTopLayerExit() && typeof element.getAnimations === "function") {
+      if (element.hasAttribute("data-closing")) return;
+      element.setAttribute("data-closing", "");
+      var animations = element.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        Promise.race([
+          Promise.allSettled(animations.map(function (a) { return a.finished; })),
+          new Promise(function (r) { setTimeout(r, 600); })
+        ]).then(function () {
+          if (!element.hasAttribute("data-closing")) return;
+          element.removeAttribute("data-closing");
+          finalize();
+        });
+        return;
+      }
+      element.removeAttribute("data-closing");
+    }
+    finalize();
+  }
+
+  function announceToast(message, hasAction, priority) {
+    if (!message || (introDialog && introDialog.open)) return;
+    var spoken = String(message).trim();
+    if (hasAction) spoken += " Actions available.";
+    if (typeof document.ariaNotify === "function") {
+      try {
+        document.ariaNotify(spoken);
+        return;
+      } catch (e) {}
+    }
+    var region = priority === "assertive" ? toastLiveAssertive : toastLivePolite;
+    if (!region) return;
+    region.textContent = "";
+    var assign = function () {
+      if (introDialog && introDialog.open) return;
+      region.textContent = spoken;
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(assign);
+    else setTimeout(assign, 20);
+  }
+
+  function layoutToasts() {
+    var navBar = document.querySelector(".narrator-bar");
+    var baseOffset = navBar ? (navBar.offsetHeight + 12) : 84;
+    var stackOffset = 0;
+    for (var i = 0; i < activeToasts.length; i++) {
+      var item = activeToasts[i];
+      item.el.style.setProperty("--narrator-offset", baseOffset + "px");
+      item.el.style.setProperty("--toast-offset", stackOffset + "px");
+      stackOffset += (item.el.offsetHeight || 72) + 10;
+    }
+  }
+  window.addEventListener("resize", layoutToasts);
+
+  function restoreFocusAfterToast(entry) {
+    if (!entry || !entry.hadFocus) return;
+    if (activeToasts.length > 0 && activeToasts[0].closeBtn) {
+      activeToasts[0].closeBtn.focus();
+      return;
+    }
+    if (lastNonToastFocus && document.contains(lastNonToastFocus) && !lastNonToastFocus.closest(".hidden") && typeof lastNonToastFocus.focus === "function") {
+      lastNonToastFocus.focus();
+      return;
+    }
+    var mainEl = el("workshop-main");
+    if (mainEl && typeof mainEl.focus === "function") mainEl.focus();
+  }
+
+  function removeToastEntry(entry, restoreFocus) {
+    if (!entry || entry.removed) return;
+    entry.removed = true;
+    if (entry.timer) {
+      clearTimeout(entry.timer);
+      entry.timer = null;
+    }
+    var idx = activeToasts.indexOf(entry);
+    if (idx >= 0) activeToasts.splice(idx, 1);
+    if (entry.el && entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+    layoutToasts();
+    if (restoreFocus) restoreFocusAfterToast(entry);
+  }
+
+  function dismissToast(entry, restoreFocus, instant) {
+    if (!entry || entry.removed) return;
+    if (entry.timer) {
+      clearTimeout(entry.timer);
+      entry.timer = null;
+    }
+    if (entry.el.contains(document.activeElement)) entry.hadFocus = true;
+    if (instant || !supportsNativePopover) {
+      if (!supportsNativePopover && !instant) {
+        closeTopLayer(entry.el, {
+          onClosed: function () { removeToastEntry(entry, restoreFocus); }
+        });
+        return;
+      }
+      if (supportsNativePopover && typeof entry.el.hidePopover === "function") {
+        try { entry.el.hidePopover(); } catch (e) {}
+      }
+      removeToastEntry(entry, restoreFocus);
+      return;
+    }
+    entry.restoreFocusOnToggle = Boolean(restoreFocus);
+    closeTopLayer(entry.el, {
+      onClosed: function () { removeToastEntry(entry, restoreFocus); }
+    });
+  }
+
+  function dismissToastByKey(key) {
+    for (var i = activeToasts.length - 1; i >= 0; i--) {
+      if (activeToasts[i].key === key) dismissToast(activeToasts[i], false, true);
+    }
+  }
+
+  function dismissAllToasts(restoreFocus) {
+    var list = activeToasts.slice();
+    for (var i = 0; i < list.length; i++) {
+      dismissToast(list[i], restoreFocus, true);
+    }
+  }
+
+  function scheduleToastTimer(entry) {
+    if (!entry || entry.persistent || entry.removed || entry.paused) return;
+    if (entry.timer) clearTimeout(entry.timer);
+    entry.startedAt = Date.now();
+    entry.timer = setTimeout(function () {
+      if (entry.el.contains(document.activeElement)) {
+        entry.paused = true;
+        return;
+      }
+      dismissToast(entry, false, false);
+    }, Math.max(800, entry.remainingMs || 6000));
+  }
+
+  function pauseToastTimer(entry) {
+    if (!entry || entry.persistent || entry.paused) return;
+    entry.paused = true;
+    if (entry.timer) {
+      clearTimeout(entry.timer);
+      entry.timer = null;
+      entry.remainingMs = Math.max(800, (entry.remainingMs || 6000) - (Date.now() - entry.startedAt));
+    }
+  }
+
+  function resumeToastTimer(entry) {
+    if (!entry || entry.persistent || !entry.paused || entry.removed) return;
+    if (entry.el.contains(document.activeElement)) return;
+    entry.paused = false;
+    scheduleToastTimer(entry);
+  }
+
+  function makeCloseIconSvg() {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", "M4 4l8 8M12 4l-8 8");
+    svg.appendChild(p);
+    return svg;
+  }
+
+  function setToastAction(entry, actionLabel, onAction) {
+    if (entry.actionRow) {
+      entry.actionRow.innerHTML = "";
+      if (actionLabel && typeof onAction === "function") {
+        var actionBtn = document.createElement("button");
+        actionBtn.type = "button";
+        actionBtn.className = "btn--secondary btn--compact";
+        actionBtn.textContent = actionLabel;
+        actionBtn.addEventListener("click", function () {
+          onAction();
+        });
+        entry.actionRow.appendChild(actionBtn);
+        entry.actionRow.classList.remove("hidden");
+      } else {
+        entry.actionRow.classList.add("hidden");
+      }
+    }
+  }
+
+  function showToast(opts) {
+    if (!toastRegion || !opts || !opts.message) return null;
+    if (introDialog && introDialog.open) {
+      if (opts.key === "step-guide") pendingGuideAfterDialog = true;
+      return null;
+    }
+
+    var existing = null;
+    if (opts.key) {
+      for (var i = 0; i < activeToasts.length; i++) {
+        if (activeToasts[i].key === opts.key) {
+          existing = activeToasts[i];
+          break;
+        }
+      }
+    }
+
+    var hasAction = Boolean(opts.actionLabel && typeof opts.onAction === "function");
+    if (existing) {
+      existing.el.setAttribute("data-kind", opts.kind || "info");
+      existing.titleEl.textContent = opts.title || "Notice";
+      existing.msgEl.textContent = opts.message;
+      existing.persistent = Boolean(opts.persistent);
+      existing.remainingMs = opts.durationMs || 6000;
+      setToastAction(existing, opts.actionLabel, opts.onAction);
+      if (existing.timer) {
+        clearTimeout(existing.timer);
+        existing.timer = null;
+      }
+      scheduleToastTimer(existing);
+      layoutToasts();
+      if (opts.announce !== false) {
+        announceToast(opts.message, hasAction, opts.kind === "error" ? "assertive" : "polite");
+      }
+      return existing;
+    }
+
+    while (activeToasts.length >= 3) {
+      var victim = activeToasts[0];
+      for (var j = 0; j < activeToasts.length; j++) {
+        if (activeToasts[j].key !== "step-guide") {
+          victim = activeToasts[j];
+          break;
+        }
+      }
+      dismissToast(victim, false, true);
+    }
+
+    toastSeq += 1;
+    var toastId = "toast-" + toastSeq;
+    var toast = document.createElement("div");
+    toast.id = toastId;
+    toast.className = "toast-item";
+    toast.setAttribute("popover", "manual");
+    toast.setAttribute("data-kind", opts.kind || "info");
+
+    var row = document.createElement("div");
+    row.className = "toast-item__row";
+
+    var content = document.createElement("div");
+    content.className = "toast-item__content";
+
+    var titleEl = document.createElement("span");
+    titleEl.className = "toast-item__title";
+    titleEl.textContent = opts.title || "Notice";
+
+    var msgEl = document.createElement("p");
+    msgEl.className = "toast-item__msg";
+    msgEl.textContent = opts.message;
+
+    content.appendChild(titleEl);
+    content.appendChild(msgEl);
+
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "btn--ghost btn--compact toast-close";
+    closeBtn.setAttribute("popovertarget", toastId);
+    closeBtn.setAttribute("popovertargetaction", "hide");
+    closeBtn.setAttribute("aria-label", "Dismiss notification");
+    closeBtn.appendChild(makeCloseIconSvg());
+
+    row.appendChild(content);
+    row.appendChild(closeBtn);
+    toast.appendChild(row);
+
+    var actionRow = document.createElement("div");
+    actionRow.className = "toast-item__actions hidden";
+    toast.appendChild(actionRow);
+
+    var entry = {
+      key: opts.key || toastId,
+      el: toast,
+      titleEl: titleEl,
+      msgEl: msgEl,
+      closeBtn: closeBtn,
+      actionRow: actionRow,
+      persistent: Boolean(opts.persistent),
+      remainingMs: opts.durationMs || 6000,
+      startedAt: 0,
+      paused: false,
+      timer: null,
+      hadFocus: false,
+      removed: false,
+      restoreFocusOnToggle: true
+    };
+
+    setToastAction(entry, opts.actionLabel, opts.onAction);
+
+    toast.addEventListener("focusin", function () {
+      entry.hadFocus = true;
+      pauseToastTimer(entry);
+    });
+    toast.addEventListener("focusout", function (evt) {
+      if (!toast.contains(evt.relatedTarget)) {
+        entry.hadFocus = false;
+        resumeToastTimer(entry);
+      }
+    });
+    toast.addEventListener("pointerenter", function () { pauseToastTimer(entry); });
+    toast.addEventListener("pointerleave", function () { resumeToastTimer(entry); });
+
+    if (supportsNativePopover) {
+      toast.addEventListener("toggle", function (evt) {
+        if (evt.newState === "closed") {
+          removeToastEntry(entry, entry.restoreFocusOnToggle);
+        }
+      });
+    } else {
+      closeBtn.addEventListener("click", function () {
+        entry.hadFocus = true;
+        dismissToast(entry, true, false);
+      });
+    }
+
+    toastRegion.appendChild(toast);
+    activeToasts.push(entry);
+
+    if (supportsNativePopover && typeof toast.showPopover === "function") {
+      try { toast.showPopover(); } catch (e) { toast.classList.add(":popover-open"); }
+    } else {
+      toast.classList.add(":popover-open");
+    }
+
+    layoutToasts();
+    scheduleToastTimer(entry);
+    if (opts.announce !== false) {
+      announceToast(opts.message, hasAction, opts.kind === "error" ? "assertive" : "polite");
+    }
+    return entry;
+  }
 
   function setStatus(msg, kind) {
     var text = msg || "";
@@ -679,6 +1148,21 @@ ${narratorClientScript()}
       feedbackEl.textContent = text;
       feedbackEl.setAttribute("data-kind", text ? (kind || "info") : "");
     }
+    if (!text) {
+      dismissToastByKey("status");
+      return;
+    }
+    var toastKind = kind === "error" ? "error" : kind === "ok" ? "ok" : "info";
+    var toastTitle = toastKind === "error" ? "Action needed" : toastKind === "ok" ? "Saved" : "Update";
+    showToast({
+      key: "status",
+      kind: toastKind,
+      title: toastTitle,
+      message: text,
+      persistent: toastKind === "error",
+      durationMs: 6000,
+      announce: false
+    });
   }
 
   function clearInvalidOnEdit(node) {
@@ -833,6 +1317,433 @@ ${narratorClientScript()}
       .catch(function (e) { setStatus(String(e && e.message ? e.message : e), "error"); });
   }
 
+  // Guided Next-Action Engine & Ember Button Highlighting
+  function isLiveMode() {
+    return Boolean(cfg.live && cfg.token);
+  }
+
+  function applyCue(cueEl, forceRestart) {
+    if (activeCueEl && activeCueEl !== cueEl) {
+      activeCueEl.removeAttribute("data-cue");
+      activeCueEl = null;
+    }
+    if (!tipsEnabled || !cueEl) {
+      if (activeCueEl) {
+        activeCueEl.removeAttribute("data-cue");
+        activeCueEl = null;
+      }
+      return;
+    }
+    if (forceRestart && cueEl.getAttribute("data-cue") === "active") {
+      cueEl.removeAttribute("data-cue");
+      void cueEl.offsetWidth;
+    }
+    cueEl.setAttribute("data-cue", "active");
+    activeCueEl = cueEl;
+  }
+
+  function focusAndCueTarget(focusId, cueId) {
+    var focusEl = focusId ? el(focusId) : null;
+    var cueEl = cueId ? el(cueId) : focusEl;
+    var scrollEl = cueEl || focusEl;
+    if (scrollEl && typeof scrollEl.scrollIntoView === "function") {
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      try {
+        scrollEl.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+      } catch (e) {
+        scrollEl.scrollIntoView(false);
+      }
+    }
+    if (focusEl && typeof focusEl.focus === "function") {
+      try { focusEl.focus({ preventScroll: true }); } catch (e) { focusEl.focus(); }
+    }
+    applyCue(cueEl || focusEl, true);
+  }
+
+  function computeStepGuidance() {
+    var step = state.step || "paradox";
+    var live = isLiveMode();
+    if (step === "paradox") {
+      var ack = el("paradoxAck");
+      var acked = Boolean(ack && ack.checked);
+      if (!paradoxRevealedLocally && !acked) {
+        return {
+          key: "paradox:reveal",
+          cueId: "btn-paradox-branded",
+          focusId: "btn-paradox-branded",
+          message: "Click 'Remove blindfold' to see how branding flips the blind taste test."
+        };
+      }
+      if (!acked) {
+        return {
+          key: "paradox:ack",
+          cueId: "paradox-ack-row",
+          focusId: "paradoxAck",
+          message: "Check the acknowledgment box below the chart to confirm the Pepsi Paradox."
+        };
+      }
+      return live
+        ? {
+            key: "paradox:next",
+            cueId: "btn-next-paradox",
+            focusId: "btn-next-paradox",
+            message: "Ready to move on. Click 'Next step' to set your market arena."
+          }
+        : {
+            key: "paradox:save",
+            cueId: "btn-submit-paradox",
+            focusId: "btn-submit-paradox",
+            message: "Click 'Save acknowledgment' to save and copy the command for your coach chat."
+          };
+    }
+
+    if (step === "arena") {
+      var arenaFields = ["arena-industry", "arena-offering", "arena-audience"];
+      for (var ai = 0; ai < arenaFields.length; ai++) {
+        if (!val(arenaFields[ai]).trim()) {
+          return {
+            key: "arena:fill:" + arenaFields[ai],
+            cueId: arenaFields[ai],
+            focusId: arenaFields[ai],
+            message: "Fill in your industry, offering, and buyer audience to ground the workshop."
+          };
+        }
+      }
+      return live
+        ? {
+            key: "arena:next",
+            cueId: "btn-next-arena",
+            focusId: "btn-next-arena",
+            message: "Arena ready. Click 'Next step' to move to Step 1, or 'Save arena' to sync a draft."
+          }
+        : {
+            key: "arena:save",
+            cueId: "btn-submit-arena",
+            focusId: "btn-submit-arena",
+            message: "Click 'Save arena' to save and copy the update for your coach chat."
+          };
+    }
+
+    if (step === "stand") {
+      var standFields = ["stand-who", "stand-job", "stand-solved"];
+      for (var si = 0; si < standFields.length; si++) {
+        if (!val(standFields[si]).trim()) {
+          return {
+            key: "stand:fill:" + standFields[si],
+            cueId: standFields[si],
+            focusId: standFields[si],
+            message: "Define who hurts, what job they hire for, and what solved looks like."
+          };
+        }
+      }
+      return live
+        ? {
+            key: "stand:next",
+            cueId: "btn-next-stand",
+            focusId: "btn-next-stand",
+            message: "Stand drafted. Click 'Save stand' for coach review or 'Next step' for the Axis of Better."
+          }
+        : {
+            key: "stand:save",
+            cueId: "btn-submit-stand",
+            focusId: "btn-submit-stand",
+            message: "Click 'Save stand' to save and copy your Stand for your coach chat."
+          };
+    }
+
+    if (step === "axis") {
+      var leftVal = val("axis-left-pole").trim();
+      var rightVal = val("axis-right-pole").trim();
+      if (!leftVal) {
+        return {
+          key: "axis:left",
+          cueId: "axis-left-pole",
+          focusId: "axis-left-pole",
+          message: "Name the bad pole (left) and better pole (right) of your category's usual race."
+        };
+      }
+      if (!rightVal) {
+        return {
+          key: "axis:right",
+          cueId: "axis-right-pole",
+          focusId: "axis-right-pole",
+          message: "Name the better pole (right) to finish labeling the Axis of Better."
+        };
+      }
+      if (!Array.isArray(rivals) || rivals.length === 0) {
+        return {
+          key: "axis:rivals",
+          cueId: "btn-add-rival",
+          focusId: "rival-new-label",
+          message: "Type a competitor name and click 'Drop on axis' to plot rivals on the line."
+        };
+      }
+      if (!val("axis-if-win").trim()) {
+        return {
+          key: "axis:ifwin",
+          cueId: "axis-if-win",
+          focusId: "axis-if-win",
+          message: "Drag 'You' on the line, then describe what customers get if you win this axis."
+        };
+      }
+      return live
+        ? {
+            key: "axis:next",
+            cueId: "btn-next-axis",
+            focusId: "btn-next-axis",
+            message: "Axis mapped. Click 'Next step' to step off the axis in 2D."
+          }
+        : {
+            key: "axis:save",
+            cueId: "btn-submit-axis",
+            focusId: "btn-submit-axis",
+            message: "Click 'Save axis' to save and copy your 1D map for your coach chat."
+          };
+    }
+
+    if (step === "off_axis") {
+      if (!val("off-axis-label").trim()) {
+        return {
+          key: "off:label",
+          cueId: "off-axis-label",
+          focusId: "off-axis-label",
+          message: "Name a new vertical dimension (ritual, feeling, or model) that rivals ignore."
+        };
+      }
+      if (offSelfY <= 25 && !dirtyFields["off-coords"]) {
+        return {
+          key: "off:lift",
+          cueId: "off-axis-frame",
+          focusId: "svg2-self-node",
+          message: "Drag the orange 'You' marker straight up off the floor, or use Up Arrow."
+        };
+      }
+      if (!val("off-territory").trim()) {
+        return {
+          key: "off:territory",
+          cueId: "off-territory",
+          focusId: "off-territory",
+          message: "Name the off-axis territory you own above the floor without repeating Step 2."
+        };
+      }
+      return live
+        ? {
+            key: "off:next",
+            cueId: "btn-next-off-axis",
+            focusId: "btn-next-off-axis",
+            message: "Off-axis leap ready. Click 'Next step' to draft your Onlyness statement."
+          }
+        : {
+            key: "off:save",
+            cueId: "btn-submit-off",
+            focusId: "btn-submit-off",
+            message: "Click 'Save off-axis leap' to save and copy your 2D leap for your coach chat."
+          };
+    }
+
+    if (step === "onlyness") {
+      var stmtVal = val("statement").trim();
+      if (!stmtVal || stmtVal.indexOf("______") >= 0) {
+        var nextField = !val("stmt-category").trim()
+          ? "stmt-category"
+          : !val("stmt-diff").trim()
+            ? "stmt-diff"
+            : "statement";
+        return {
+          key: "only:draft:" + nextField,
+          cueId: nextField,
+          focusId: nextField,
+          message: "Fill the category and that-clause (or edit the statement box) to draft your Onlyness claim."
+        };
+      }
+      if (!bradTried) {
+        return {
+          key: "only:brad",
+          cueId: "btn-brad-toggle",
+          focusId: "btn-brad-toggle",
+          message: "Test your claim: click 'Swap brand name' or 'Read rival aloud' to hear a rival say it."
+        };
+      }
+      return live
+        ? {
+            key: "only:next",
+            cueId: "btn-next-onlyness",
+            focusId: "btn-next-onlyness",
+            message: "Statement drafted. Click 'Next step' to run Truthmode stress tests."
+          }
+        : {
+            key: "only:save",
+            cueId: "btn-submit-statement",
+            focusId: "btn-submit-statement",
+            message: "Click 'Save statement' to save and copy your claim for your coach chat."
+          };
+    }
+
+    if (step === "truthmode") {
+      var verdict = state.truthmode && state.truthmode.verdict ? state.truthmode.verdict : null;
+      if (verdict === null) {
+        return {
+          key: "tm:check",
+          cueId: "btn-run-truthmode-check",
+          focusId: "btn-run-truthmode-check",
+          message: "Click 'Run rubric check' to score your statement against the Pass 1 rubric."
+        };
+      }
+      if (verdict === "fail" && !state.weakAdvance) {
+        return {
+          key: "tm:fail",
+          cueId: "btn-revise-statement",
+          focusId: "btn-revise-statement",
+          message: "Pass 1 rubric failed. Click 'Revise statement' or 'Revise off-axis' to fix the claim."
+        };
+      }
+      if (!val("tm-swap").trim()) {
+        return {
+          key: "tm:swap",
+          cueId: "btn-gen-swap",
+          focusId: "btn-gen-swap",
+          message: "Click 'Generate rival swap' to put your claim in a competitor's mouth."
+        };
+      }
+      var tmFields = ["tm-itch", "tm-sticky", "tm-jack"];
+      for (var ti = 0; ti < tmFields.length; ti++) {
+        if (!val(tmFields[ti]).trim()) {
+          return {
+            key: "tm:fill:" + tmFields[ti],
+            cueId: tmFields[ti],
+            focusId: tmFields[ti],
+            message: "Answer Itch, Sticky handle, and Rival resistance to prove the claim holds."
+          };
+        }
+      }
+      return live
+        ? {
+            key: "tm:next",
+            cueId: "btn-next-truthmode",
+            focusId: "btn-next-truthmode",
+            message: "Truthmode ready. Add optional cuts, then click 'Next step' for the pitch checklist."
+          }
+        : {
+            key: "tm:save",
+            cueId: "btn-submit-truthmode",
+            focusId: "btn-submit-truthmode",
+            message: "Click 'Save truthmode' to save and copy your proof for your coach chat."
+          };
+    }
+
+    if (step === "pitch") {
+      var satRows = [
+        { cb: "sat-stand", row: "sat-stand-row" },
+        { cb: "sat-axis", row: "sat-axis-row" },
+        { cb: "sat-off", row: "sat-off-row" },
+        { cb: "sat-only", row: "sat-only-row" },
+        { cb: "sat-stmt", row: "sat-stmt-row" }
+      ];
+      for (var pi = 0; pi < satRows.length; pi++) {
+        var cbEl = el(satRows[pi].cb);
+        if (cbEl && !cbEl.checked) {
+          return {
+            key: "pitch:check:" + satRows[pi].cb,
+            cueId: satRows[pi].row,
+            focusId: satRows[pi].cb,
+            message: "Check all five satisfaction boxes once you are ready to lock in pitch.html."
+          };
+        }
+      }
+      return live
+        ? {
+            key: "pitch:next",
+            cueId: "btn-next-pitch",
+            focusId: "btn-next-pitch",
+            message: "All five beats confirmed. Click 'Next step' to complete the workshop and build pitch.html."
+          }
+        : {
+            key: "pitch:save",
+            cueId: "btn-submit-satisfaction",
+            focusId: "btn-submit-satisfaction",
+            message: "Click 'Save satisfaction' to save and copy confirmation for your coach chat."
+          };
+    }
+
+    return {
+      key: "done:open",
+      cueId: "done-pitch-link",
+      focusId: "done-pitch-link",
+      message: "Workshop complete. Click 'Open pitch deliverable' to open and narrate your pitch."
+    };
+  }
+
+  function updateGuideBannerOnly() {
+    var g = computeStepGuidance();
+    currentGuidance = g;
+    if (guideBannerText) guideBannerText.textContent = g.message;
+    return g;
+  }
+
+  function refreshGuidance(forceToast) {
+    var g = updateGuideBannerOnly();
+    if (!tipsEnabled) {
+      applyCue(null, false);
+      dismissToastByKey("step-guide");
+      return;
+    }
+    if (introDialog && introDialog.open) {
+      pendingGuideAfterDialog = true;
+      return;
+    }
+    if (forceToast || g.key !== lastGuideKey) {
+      lastGuideKey = g.key;
+      applyCue(el(g.cueId), true);
+      showToast({
+        key: "step-guide",
+        kind: "guide",
+        title: "Next action",
+        message: g.message,
+        actionLabel: "Show me",
+        onAction: function () { focusAndCueTarget(g.focusId, g.cueId); },
+        persistent: true
+      });
+    } else {
+      applyCue(el(g.cueId), false);
+    }
+  }
+
+  function scheduleGuidanceRefresh() {
+    updateGuideBannerOnly();
+    if (guideDebounceTimer) clearTimeout(guideDebounceTimer);
+    guideDebounceTimer = setTimeout(function () {
+      refreshGuidance(false);
+    }, 450);
+  }
+
+  if (guideFocusBtn) {
+    guideFocusBtn.addEventListener("click", function () {
+      var g = updateGuideBannerOnly();
+      focusAndCueTarget(g.focusId, g.cueId);
+    });
+  }
+
+  function syncTipsButtonUi() {
+    if (!tipsBtn) return;
+    tipsBtn.setAttribute("aria-pressed", tipsEnabled ? "true" : "false");
+    tipsBtn.textContent = tipsEnabled ? "Tips: On" : "Tips: Off";
+  }
+  syncTipsButtonUi();
+
+  if (tipsBtn) {
+    tipsBtn.addEventListener("click", function () {
+      tipsEnabled = !tipsEnabled;
+      try { localStorage.setItem(TIPS_KEY, tipsEnabled ? "1" : "0"); } catch (e) {}
+      syncTipsButtonUi();
+      if (tipsEnabled) {
+        refreshGuidance(true);
+      } else {
+        applyCue(null, false);
+        dismissToastByKey("step-guide");
+      }
+    });
+  }
+
   // Paradox interactive toggle
   function setParadoxPerspective(branded) {
     var b1 = el("paradox-bar1-fill");
@@ -847,6 +1758,7 @@ ${narratorClientScript()}
     if (btnBlind) btnBlind.setAttribute("aria-pressed", branded ? "false" : "true");
     if (btnBrand) btnBrand.setAttribute("aria-pressed", branded ? "true" : "false");
     if (branded) {
+      paradoxRevealedLocally = true;
       if (l1) l1.textContent = "Coca-Cola (branded)";
       if (l2) l2.textContent = "Pepsi (branded)";
       if (p1) p1.textContent = "65%";
@@ -855,6 +1767,7 @@ ${narratorClientScript()}
       if (b2) b2.style.transform = "scaleX(0.35)";
       if (cap) cap.textContent = "Branded choice: 65% pick Coca-Cola despite Pepsi winning the blind sip.";
       speakCue("paradox_branded");
+      refreshGuidance(false);
     } else {
       if (l1) l1.textContent = "Pepsi (blind sip)";
       if (l2) l2.textContent = "Coca-Cola (blind sip)";
@@ -866,6 +1779,23 @@ ${narratorClientScript()}
       speakCue("paradox_blind");
     }
   }
+
+  var paradoxAckBox = el("paradoxAck");
+  if (paradoxAckBox) {
+    paradoxAckBox.addEventListener("change", function () {
+      saveDraftLocal();
+      refreshGuidance(false);
+    });
+  }
+
+  ["sat-stand", "sat-axis", "sat-off", "sat-only", "sat-stmt"].forEach(function (id) {
+    var cb = el(id);
+    if (cb) {
+      cb.addEventListener("change", function () {
+        refreshGuidance(false);
+      });
+    }
+  });
 
   var blindBtn = el("btn-paradox-blind");
   if (blindBtn) blindBtn.addEventListener("click", function () { setParadoxPerspective(false); });
@@ -951,6 +1881,7 @@ ${narratorClientScript()}
           renderAxis1D();
           renderOffAxis2D();
           saveDraftLocal();
+          refreshGuidance(false);
         });
         span.appendChild(lbl);
         span.appendChild(rm);
@@ -1143,6 +2074,7 @@ ${narratorClientScript()}
         spokenHints.low = true;
         speakCue("off_axis_low");
       }
+      refreshGuidance(false);
     }
     svg.addEventListener("pointerup", end2D);
     svg.addEventListener("pointercancel", end2D);
@@ -1167,6 +2099,7 @@ ${narratorClientScript()}
       dirtyFields["off-coords"] = true;
       renderOffAxis2D();
       saveDraftLocal();
+      refreshGuidance(false);
     });
   })();
 
@@ -1184,6 +2117,7 @@ ${narratorClientScript()}
       renderAxis1D();
       renderOffAxis2D();
       saveDraftLocal();
+      refreshGuidance(false);
     });
   }
 
@@ -1277,6 +2211,7 @@ ${narratorClientScript()}
     }
     updateOnlynessPreview();
     saveDraftLocal();
+    scheduleGuidanceRefresh();
   }
 
   function syncStatementToFields(stmt) {
@@ -1306,6 +2241,7 @@ ${narratorClientScript()}
       dirtyFields["statement"] = true;
       updateOnlynessPreview();
       saveDraftLocal();
+      scheduleGuidanceRefresh();
     });
   }
 
@@ -1313,8 +2249,10 @@ ${narratorClientScript()}
   if (bradToggle) {
     bradToggle.addEventListener("click", function () {
       bradSwapped = !bradSwapped;
+      bradTried = true;
       bradToggle.setAttribute("aria-pressed", bradSwapped ? "true" : "false");
       updateOnlynessPreview();
+      refreshGuidance(false);
     });
   }
 
@@ -1322,8 +2260,10 @@ ${narratorClientScript()}
   if (bradSpeak) {
     bradSpeak.addEventListener("click", function () {
       bradSwapped = true;
+      bradTried = true;
       if (bradToggle) bradToggle.setAttribute("aria-pressed", "true");
       updateOnlynessPreview();
+      refreshGuidance(false);
       var line = (el("brad-pitt-text") || {}).textContent || "";
       if (line && window.OnlynessNarrator) {
         try { localStorage.setItem("onlyness_narrator_audio", "1"); } catch (e) {}
@@ -1390,6 +2330,7 @@ ${narratorClientScript()}
       if (id === "axis-left-pole" || id === "axis-right-pole") renderAxis1D();
       if (id === "off-axis-label") renderOffAxis2D();
       saveDraftLocal();
+      scheduleGuidanceRefresh();
     });
   });
 
@@ -1586,6 +2527,7 @@ ${narratorClientScript()}
     }
     saveDraftLocal();
     setStatus("Drafted adversarial swap using rival '" + rivalName + "'. Click Save truthmode or Next step.", "info");
+    refreshGuidance(false);
     return swapped;
   }
 
@@ -1613,6 +2555,12 @@ ${narratorClientScript()}
       .then(function (res) {
         if (triggerBtn) triggerBtn.disabled = false;
         var v = res && res.verdict ? res.verdict : "";
+        if (!state.truthmode) {
+          state.truthmode = { verdict: v || null, checks: (res && res.checks) || [], swap: val("tm-swap"), itch: val("tm-itch"), sticky: val("tm-sticky"), jackBlack: val("tm-jack"), cuts: cuts };
+        } else {
+          state.truthmode.verdict = v || null;
+          if (res && Array.isArray(res.checks)) state.truthmode.checks = res.checks;
+        }
         if (v === "fail") {
           setStatus("Pass 1 rubric failed. Revise off-axis or rewrite your statement.", "error");
           if (!silent) speakCue("truthmode_fail");
@@ -1622,6 +2570,7 @@ ${narratorClientScript()}
           setStatus("Pass 1 rubric passed. Complete Pass 2 swap and Pass 3 answers.", "ok");
           if (!silent) speakCue("truthmode_pass");
         }
+        refreshGuidance(false);
         return res;
       })
       .catch(function (e) {
@@ -1646,8 +2595,21 @@ ${narratorClientScript()}
       })
       .catch(function (e) {
         setStepButtonsBusy(row, false);
-        setStatus(String(e && e.message ? e.message : e), "error");
+        var errMsg = String(e && e.message ? e.message : e);
         focusFirstMissingForStep(stepId);
+        setTimeout(function () {
+          setStatus(errMsg, "error");
+          if (stepId === "truthmode") {
+            if (errMsg.indexOf("truthmode check") >= 0) applyCue(el("btn-run-truthmode-check"), true);
+            else if (errMsg.indexOf("truthmode failed") >= 0) applyCue(el("btn-revise-statement"), true);
+            else if (errMsg.indexOf("swap") >= 0) applyCue(el("btn-gen-swap"), true);
+            else if (document.activeElement && document.activeElement !== document.body && document.activeElement !== feedbackEl) {
+              applyCue(document.activeElement, true);
+            }
+          } else if (document.activeElement && document.activeElement !== document.body && document.activeElement !== feedbackEl) {
+            applyCue(document.activeElement, true);
+          }
+        }, 140);
       });
   }
 
@@ -1947,10 +2909,133 @@ ${narratorClientScript()}
       var headingId = next.step === "off_axis" ? "h-off-axis" : "h-" + next.step;
       var heading = el(headingId);
       if (heading && typeof heading.focus === "function") heading.focus();
+      updateGuideBannerOnly();
+      setTimeout(function () {
+        refreshGuidance(true);
+      }, 180);
+    } else {
+      refreshGuidance(false);
     }
+
+    var nextCoachCount = Array.isArray(next.coachLog) ? next.coachLog.filter(function (e) { return e && e.role === "coach"; }).length : 0;
+    if (nextCoachCount > lastCoachCount) {
+      showToast({
+        key: "coach-note",
+        kind: "info",
+        title: "Coach",
+        message: "Coach added a new note in the Coach drawer.",
+        actionLabel: "View note",
+        onAction: function () { focusAndCueTarget("human-msg", "coach-log"); },
+        durationMs: 7000
+      });
+    }
+    lastCoachCount = nextCoachCount;
+
+    var nowChill = Boolean(next.chillOfferedAt);
+    if (nowChill && !wasChillOffered) {
+      showToast({
+        key: "chill-offer",
+        kind: "info",
+        title: "Pause option",
+        message: "Coach offered a pause room in the Coach drawer.",
+        actionLabel: "Go to option",
+        onAction: function () { focusAndCueTarget("btn-accept-chill", "btn-accept-chill"); },
+        durationMs: 8000
+      });
+    }
+    wasChillOffered = nowChill;
+
+    var nowExhausted = budget.used >= budget.max && ["stand", "axis", "off_axis", "onlyness", "truthmode"].indexOf(next.step) >= 0;
+    if (nowExhausted && !wasExhausted) {
+      showToast({
+        key: "exhausted-exits",
+        kind: "info",
+        title: "Calm exits",
+        message: "Three coach turns used on this step. Calm exit options are ready in the Coach drawer.",
+        actionLabel: "View exits",
+        onAction: function () { focusAndCueTarget("btn-examples", "exhausted-exits"); },
+        durationMs: 8000
+      });
+    }
+    wasExhausted = nowExhausted;
+
     if (cfg.live && cfg.token && next.step === "truthmode" && (!tm || !tm.verdict) && next.statement && next.statement.trim()) {
       runTruthmodeCheck(true);
     }
+  }
+
+  // Introductory Workshop Guide Dialog
+  function openIntroDialog() {
+    dismissAllToasts(false);
+    if (!introDialog || introDialog.open) return;
+    if (typeof introDialog.showModal === "function") {
+      try { introDialog.showModal(); } catch (e) {}
+    } else {
+      introDialog.setAttribute("open", "");
+    }
+  }
+
+  var openGuideBtn = el("btn-open-guide");
+  if (openGuideBtn) {
+    openGuideBtn.addEventListener("click", function () {
+      dismissAllToasts(false);
+      if (!("commandForElement" in HTMLButtonElement.prototype)) {
+        openIntroDialog();
+      }
+    });
+  }
+
+  if (introDialog) {
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      var outsideDialog = function (e) {
+        var r = introDialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      var pressedOutside = false;
+      introDialog.addEventListener("pointerdown", function (e) {
+        pressedOutside = outsideDialog(e);
+      });
+      introDialog.addEventListener("pointerup", function (e) {
+        if (pressedOutside && outsideDialog(e)) closeTopLayer(introDialog);
+        pressedOutside = false;
+      });
+    }
+
+    introDialog.addEventListener("cancel", function (e) {
+      e.preventDefault();
+      closeTopLayer(introDialog);
+    });
+
+    bindClick("btn-intro-close", function () {
+      closeTopLayer(introDialog);
+    });
+
+    var introForm = el("intro-dialog-form");
+    if (introForm) {
+      introForm.addEventListener("submit", function (e) {
+        if (!supportsTopLayerExit()) {
+          e.preventDefault();
+          var rv = e.submitter && e.submitter.value ? e.submitter.value : "start";
+          closeTopLayer(introDialog, { returnValue: rv });
+        }
+      });
+    }
+
+    introDialog.addEventListener("close", function () {
+      var rv = introDialog.returnValue || "";
+      introDialog.returnValue = "";
+      try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) {}
+      if (rv === "start-voice" && window.OnlynessNarrator) {
+        try { localStorage.setItem("onlyness_narrator_audio", "1"); } catch (e) {}
+        window.OnlynessNarrator.replay();
+      }
+      setTimeout(function () {
+        if (pendingGuideAfterDialog || tipsEnabled) {
+          pendingGuideAfterDialog = false;
+          refreshGuidance(true);
+        }
+      }, 140);
+    });
   }
 
   // Initial render
@@ -1959,6 +3044,20 @@ ${narratorClientScript()}
   renderOffAxis2D();
   renderCuts();
   updateOnlynessPreview();
+  updateGuideBannerOnly();
+
+  var introSeen = false;
+  try { introSeen = localStorage.getItem(INTRO_SEEN_KEY) === "1"; } catch (e) { introSeen = false; }
+  if (!introSeen && state.step !== "done" && introDialog && typeof introDialog.showModal === "function") {
+    try {
+      introDialog.showModal();
+    } catch (e) {
+      refreshGuidance(true);
+    }
+  } else {
+    refreshGuidance(true);
+  }
+
   if (cfg.live && cfg.token && state.step === "truthmode" && (!state.truthmode || !state.truthmode.verdict) && state.statement && state.statement.trim()) {
     runTruthmodeCheck(true);
   }

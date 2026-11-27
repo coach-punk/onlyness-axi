@@ -209,8 +209,10 @@ button:hover:not(:disabled), .btn:hover {
   border-color: var(--color-ink-2);
 }
 
-button:active:not(:disabled), .btn:active {
-  transform: translateY(1px);
+@media (prefers-reduced-motion: no-preference) {
+  button:active:not(:disabled), .btn:active {
+    transform: translateY(1px);
+  }
 }
 
 button:disabled {
@@ -365,22 +367,23 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
   }
 }
 
 @media (forced-colors: active) {
-  .well, .stage-header, .narrator-bar, button, .btn, input, textarea, select {
+  .well, .stage-header, .narrator-bar, .intro-dialog, .toast-item, .guide-banner, button, .btn, input, textarea, select {
     border: 1px solid CanvasText;
   }
   .btn--primary {
     background: Highlight;
     color: HighlightText;
     border-color: Highlight;
+  }
+  [data-cue="active"] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
   }
   :focus-visible {
     outline: 2px solid Highlight;
@@ -1007,6 +1010,405 @@ ${SHARED_BASE_CSS}
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #paradox-bar1-fill,
+  #paradox-bar2-fill {
+    transition-duration: 0.01s !important;
+  }
+}
+
+/* Header Guidance Controls */
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+#btn-toggle-tips[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+/* Persistent Step Guide Banner */
+.guide-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: color-mix(in oklab, var(--color-accent) 10%, var(--color-paper-2));
+  border: var(--rule-hair) solid color-mix(in oklab, var(--color-accent) 40%, var(--color-rule));
+  border-radius: var(--radius-sm);
+}
+
+.guide-banner__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+
+.guide-banner__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.guide-banner__text {
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+}
+
+/* Ember Beacon Button / Control Highlight */
+[data-cue="active"] {
+  position: relative;
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-focus) 50%, transparent);
+}
+
+[data-cue="active"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid var(--color-focus);
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-cue="active"]::after {
+    animation: ember-beacon 2.2s var(--ease-out) 3;
+  }
+}
+
+@keyframes ember-beacon {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  75% {
+    opacity: 0;
+    transform: scale(1.06, 1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06, 1.2);
+  }
+}
+
+.spatial-frame[data-cue="active"] #svg1-self-node circle,
+.spatial-frame[data-cue="active"] #svg2-self-node circle {
+  stroke: var(--color-focus);
+  stroke-width: 3px;
+}
+
+/* Introductory Interface Modal Dialog */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.intro-dialog {
+  opacity: 0;
+  width: min(44rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2.5rem);
+  margin: auto;
+  padding: 0;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
+  overflow: auto;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 240ms;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-dialog {
+    transform: scale(0.96) translateY(8px);
+  }
+}
+
+.intro-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.intro-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1) translateY(0);
+    @starting-style {
+      transform: scale(0.96) translateY(8px);
+    }
+  }
+}
+
+.intro-dialog::backdrop {
+  background-color: oklch(8% 0.01 40 / 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 240ms;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+.intro-dialog[open]:where(:not([data-closing]))::backdrop {
+  background-color: oklch(8% 0.01 40 / 0.72);
+  backdrop-filter: blur(4px);
+  @starting-style {
+    background-color: oklch(8% 0.01 40 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-dialog,
+  .intro-dialog::backdrop {
+    transition-duration: 100ms;
+  }
+}
+
+.intro-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.intro-dialog__head h2 {
+  font-size: var(--text-section);
+}
+
+.intro-dialog__close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.intro-dialog__body {
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.intro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+@media (max-width: 640px) {
+  .intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.intro-card {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper);
+}
+
+.intro-card h3 {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink);
+  margin-bottom: var(--space-2xs);
+}
+
+.intro-card p {
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+  line-height: 1.45;
+}
+
+.intro-flow {
+  margin: 0;
+  padding: var(--space-xs) 0 0 var(--space-lg);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.intro-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper);
+}
+
+/* Toast Notifications (Popover API Top Layer) */
+.toast-region {
+  position: relative;
+}
+
+.toast-item[popover] {
+  position: fixed;
+  inset: auto var(--space-lg) calc(var(--narrator-offset, 5.25rem) + var(--toast-offset, 0px)) auto;
+  margin: 0;
+  width: min(24rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-well);
+  border: var(--rule-hair) solid var(--color-field-border);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 220ms;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast-item[popover] {
+    transform: translateY(10px);
+  }
+}
+
+.toast-item[popover]:is(:popover-open, .\\:popover-open) {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.toast-item[popover]:is(:popover-open, .\\:popover-open):where(:not([data-closing])) {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0);
+    @starting-style {
+      transform: translateY(10px);
+    }
+  }
+}
+
+.toast-item[popover]:not(:popover-open):not(.\\:popover-open) {
+  display: none;
+}
+
+.toast-item.\\:popover-open {
+  z-index: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-item[popover] {
+    transition-duration: 100ms;
+  }
+}
+
+.toast-item[data-kind="guide"] {
+  border-color: var(--color-accent);
+  border-left: 3px solid var(--color-accent);
+}
+
+.toast-item[data-kind="ok"] {
+  border-color: var(--color-pass);
+  background: var(--color-pass-surface);
+}
+
+.toast-item[data-kind="error"] {
+  border-color: var(--color-error);
+  background: var(--color-error-surface);
+}
+
+.toast-item[data-kind="info"] {
+  border-color: var(--color-field-border);
+}
+
+.toast-item__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.toast-item__content {
+  display: grid;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.toast-item__title {
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-focus);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.toast-item[data-kind="ok"] .toast-item__title {
+  color: var(--color-pass);
+}
+
+.toast-item[data-kind="error"] .toast-item__title {
+  color: var(--color-error);
+}
+
+.toast-item__msg {
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.toast-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.toast-close {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border-color: var(--color-rule);
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .toast-item[popover] {
+    inset: auto var(--space-sm) calc(var(--narrator-offset, 5.25rem) + var(--toast-offset, 0px)) var(--space-sm);
+    width: auto;
+  }
 }
 `;
 }
