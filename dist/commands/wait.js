@@ -18,66 +18,81 @@ function snapshotOf(session) {
         logLen: session.coachLog.length,
     };
 }
-function lastHuman(session, from = 0) {
-    for (let i = session.coachLog.length - 1; i >= from; i--) {
-        const entry = session.coachLog[i];
-        if (entry?.role === "human")
-            return entry;
-    }
-    return undefined;
-}
 function isHelp(text) {
     return /\b(help|stuck|need coach|i'?m lost)\b/i.test(text);
 }
+function noteVersion(entry, session) {
+    if (typeof entry.version === "number" && entry.version > 0)
+        return entry.version;
+    return session.version;
+}
+function noteEvent(entries, session) {
+    if (entries.length === 0)
+        return null;
+    const version = Math.min(...entries.map((entry) => noteVersion(entry, session)));
+    const batch = entries.filter((entry) => noteVersion(entry, session) === version);
+    return {
+        event: batch.some((entry) => isHelp(entry.text)) ? "help" : "note",
+        text: batch.map((entry) => entry.text).join("\n"),
+        version,
+    };
+}
+function earliest(events) {
+    if (events.length === 0)
+        return null;
+    return events.reduce((best, event) => event.version < best.version ? event : best);
+}
 function detectEvent(prev, session) {
+    const events = [];
     if (session.step !== prev.step) {
-        return {
+        events.push({
             event: "continue",
             text: `Moved from ${prev.step} to ${session.step}.`,
-        };
+            version: session.stepVersion ?? session.version,
+        });
     }
     if (session.status !== prev.status) {
-        return {
+        events.push({
             event: "status",
             text: `Session is now ${session.status}.`,
-        };
+            version: session.statusVersion ?? session.version,
+        });
     }
-    const human = lastHuman(session, prev.logLen);
-    if (human) {
-        return {
-            event: isHelp(human.text) ? "help" : "note",
-            text: human.text,
-        };
-    }
-    return null;
+    const note = noteEvent(session.coachLog.slice(prev.logLen).filter((entry) => entry.role === "human"), session);
+    if (note)
+        events.push(note);
+    return earliest(events);
 }
 function eventSince(session, since) {
-    if (typeof session.stepVersion === "number" &&
-        session.stepVersion > since &&
-        session.previousStep &&
-        session.previousStep !== session.step) {
-        return {
+    const events = [];
+    const earlierStep = session.coachLog.find((entry) => entry.role === "human" && entry.step !== session.step)?.step;
+    const stepChanged = typeof session.stepVersion === "number"
+        ? session.stepVersion > since &&
+            Boolean(session.previousStep) &&
+            session.previousStep !== session.step
+        : session.version > since && Boolean(earlierStep);
+    if (stepChanged) {
+        events.push({
             event: "continue",
-            text: `Moved from ${session.previousStep} to ${session.step}.`,
-        };
+            text: `Moved from ${session.previousStep ?? earlierStep} to ${session.step}.`,
+            version: session.stepVersion ?? session.version,
+        });
     }
-    if (typeof session.statusVersion === "number" &&
-        session.statusVersion > since) {
-        return {
+    const statusChanged = typeof session.statusVersion === "number"
+        ? session.statusVersion > since &&
+            (session.statusVersion > 1 || session.status !== "active")
+        : session.version > since && session.status !== "active";
+    if (statusChanged) {
+        events.push({
             event: "status",
             text: `Session is now ${session.status}.`,
-        };
+            version: session.statusVersion ?? session.version,
+        });
     }
-    const human = [...session.coachLog]
-        .reverse()
-        .find((entry) => entry.role === "human" && (entry.version ?? 0) > since);
-    if (human) {
-        return {
-            event: isHelp(human.text) ? "help" : "note",
-            text: human.text,
-        };
-    }
-    return null;
+    const note = noteEvent(session.coachLog.filter((entry) => entry.role === "human" && noteVersion(entry, session) > since), session);
+    if (note)
+        events.push(note);
+    return earliest(events);
 }
 function waitCursorPath(rootDir, id) {
     return join(sessionDir(rootDir, id), "wait-cursor.json");
@@ -164,19 +179,20 @@ export const waitCommand = {
             }
         }
         if (found) {
-            writeWaitCursor(rootDir, session.id, session.version);
+            writeWaitCursor(rootDir, session.id, found.version);
         }
         const gate = canAdvance(session);
         const job = nextCoachJob(session.coachBudget.used);
         const event = found?.event ?? "timeout";
         const rawText = found?.text ?? "No human continue, note, or help yet.";
         const text = full ? rawText : truncate(rawText, 280).text;
+        const cursorVersion = found?.version ?? session.version;
         print(emitKV([
             ["session", session.id],
             ["event", event],
             ["step", session.step],
             ["status", session.status],
-            ["version", String(session.version)],
+            ["version", String(cursorVersion)],
             ["gate", gate.ok ? "ready" : "blocked"],
             ["gateReason", gate.reason ?? ""],
             ["coachBudgetUsed", `${session.coachBudget.used}/${session.coachBudget.max}`],
@@ -186,16 +202,16 @@ export const waitCommand = {
         ]));
         const nextLines = [];
         if (event === "timeout") {
-            nextLines.push(`1. onlyness-axi wait ${session.id} --since ${session.version}`);
+            nextLines.push(`1. onlyness-axi wait ${session.id} --since ${cursorVersion}`);
             nextLines.push(`2. onlyness-axi status ${session.id}`);
         }
         else if (event === "help" || event === "note") {
             nextLines.push(`1. onlyness-axi coach ${session.id} --text "…"`);
-            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
+            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${cursorVersion}`);
         }
         else if (gate.ok && session.step !== "done") {
             nextLines.push(`1. onlyness-axi advance ${session.id}`);
-            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
+            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${cursorVersion}`);
         }
         else if (session.step === "done") {
             nextLines.push(`1. onlyness-axi pitch ${session.id} --open`);
@@ -203,7 +219,7 @@ export const waitCommand = {
         }
         else {
             nextLines.push(`1. onlyness-axi status ${session.id}`);
-            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
+            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${cursorVersion}`);
         }
         print(emitBlock("next", nextLines));
         return 0;

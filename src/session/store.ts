@@ -151,10 +151,16 @@ function sleepSync(ms: number): void {
   Atomics.wait(lock, 0, 0, ms);
 }
 
+function lockPid(contents: string): number | null {
+  const pid = Number(contents.trim().split(":")[0]);
+  return Number.isInteger(pid) && pid > 0 ? pid : null;
+}
+
 function lockHolderAlive(lockPath: string): boolean {
   try {
-    const pid = Number(readFileSync(lockPath, "utf8").trim());
-    if (!Number.isInteger(pid) || pid <= 0) {
+    const contents = readFileSync(lockPath, "utf8");
+    const pid = lockPid(contents);
+    if (pid === null) {
       return Date.now() - statSync(lockPath).mtimeMs < 1000;
     }
     try {
@@ -168,6 +174,36 @@ function lockHolderAlive(lockPath: string): boolean {
   }
 }
 
+function releaseStaleLock(lockPath: string): void {
+  let observed = "";
+  try {
+    observed = readFileSync(lockPath, "utf8");
+  } catch {
+    return;
+  }
+  if (lockHolderAlive(lockPath)) return;
+  const stalePath = `${lockPath}.stale.${process.pid}.${randomBytes(4).toString("hex")}`;
+  try {
+    renameSync(lockPath, stalePath);
+  } catch {
+    return;
+  }
+  try {
+    const moved = readFileSync(stalePath, "utf8");
+    if (moved === observed) {
+      unlinkSync(stalePath);
+      return;
+    }
+    try {
+      renameSync(stalePath, lockPath);
+    } catch {
+      // Another waiter already created a lock at the original path.
+    }
+  } catch {
+    // The renamed lock is already gone.
+  }
+}
+
 export function withSessionLock<T>(
   rootDir: string,
   id: string,
@@ -176,20 +212,17 @@ export function withSessionLock<T>(
   const dir = sessionDir(rootDir, id);
   mkdirSync(dir, { recursive: true });
   const lockPath = join(dir, "session.lock");
+  const token = `${process.pid}:${randomBytes(8).toString("hex")}`;
   const deadline = Date.now() + 5000;
   let fd: number | undefined;
   while (fd === undefined) {
     try {
       fd = openSync(lockPath, "wx");
-      writeSync(fd, String(process.pid));
+      writeSync(fd, token);
     } catch (err: unknown) {
       if ((err as { code?: string }).code !== "EEXIST") throw err;
       if (!lockHolderAlive(lockPath)) {
-        try {
-          unlinkSync(lockPath);
-        } catch {
-          // Another waiter may already have replaced the stale lock.
-        }
+        releaseStaleLock(lockPath);
         continue;
       }
       if (Date.now() >= deadline) {
@@ -207,7 +240,7 @@ export function withSessionLock<T>(
       // Ignore close errors during unlock.
     }
     try {
-      unlinkSync(lockPath);
+      if (readFileSync(lockPath, "utf8") === token) unlinkSync(lockPath);
     } catch {
       // Best-effort unlock.
     }
@@ -245,20 +278,30 @@ function stampSessionWrite(session: Session, disk: DiskMeta | null): void {
   }
   session.version = nextVersion;
   session.updatedAt = new Date().toISOString();
-  session.coachLog = (session.coachLog ?? []).map((entry) =>
-    entry.version === undefined ? { ...entry, version: nextVersion } : entry,
-  );
+  session.coachLog = (session.coachLog ?? []).map((entry) => {
+    if (entry.version === undefined) return { ...entry, version: nextVersion };
+    if (entry.version === 0) {
+      return { ...entry, version: disk?.version ?? nextVersion };
+    }
+    return entry;
+  });
   if (!disk || disk.step !== session.step) {
     session.previousStep = disk?.step ?? session.step;
     session.stepVersion = nextVersion;
-  } else {
-    if (disk.stepVersion !== undefined) session.stepVersion = disk.stepVersion;
+  } else if (disk.stepVersion !== undefined) {
+    session.stepVersion = disk.stepVersion;
     if (disk.previousStep !== undefined) session.previousStep = disk.previousStep;
+  } else {
+    delete session.stepVersion;
   }
   if (!disk || disk.status !== session.status) {
     session.statusVersion = nextVersion;
   } else if (disk.statusVersion !== undefined) {
     session.statusVersion = disk.statusVersion;
+  } else if (disk.status !== "active") {
+    session.statusVersion = disk.version;
+  } else {
+    session.statusVersion = 0;
   }
 }
 
@@ -300,14 +343,26 @@ export function updateSession(
   });
 }
 
-function normalizeCoachLog(raw: unknown): CoachEntry[] {
+function normalizeCoachLog(
+  raw: unknown,
+  sessionVersion: number,
+  step: StepId,
+): CoachEntry[] {
   if (!Array.isArray(raw)) return [];
-  return raw.map((entry) => {
-    const item = entry as CoachEntry;
-    return {
-      ...item,
-      version: typeof item.version === "number" ? item.version : 0,
-    };
+  const entries = raw.map((entry) => entry as CoachEntry);
+  const continued = entries.some(
+    (entry) => entry.role === "human" && entry.step !== step,
+  );
+  const cap = continued
+    ? Math.max(1, sessionVersion - 1)
+    : Math.max(sessionVersion, 2);
+  let seq = 1;
+  return entries.map((item) => {
+    if (typeof item.version === "number" && item.version > 0) {
+      return { ...item, version: item.version };
+    }
+    seq += 1;
+    return { ...item, version: Math.min(seq, cap) };
   });
 }
 
@@ -335,7 +390,11 @@ export function loadSession(rootDir: string, id: string): Session {
     answers: raw.answers ?? {},
     statement: raw.statement ?? "",
     truthmode: raw.truthmode ?? null,
-    coachLog: normalizeCoachLog(raw.coachLog),
+    coachLog: normalizeCoachLog(
+      raw.coachLog,
+      raw.version ?? 1,
+      raw.step ?? "paradox",
+    ),
     coachBudget: raw.coachBudget ?? { used: 0, max: 3, lastJob: null },
     status: raw.status ?? "active",
     ...(raw.weakAdvance !== undefined ? { weakAdvance: raw.weakAdvance } : {}),

@@ -91,4 +91,16 @@ describe("session store", () => {
     expect(loadSession(root, created.id).paradoxAck).toBe(true);
     expect(loadSession(root, created.id).statement).toBe("");
   });
+
+  it("recovers a stale session lock left by a dead process", () => {
+    root = mkdtempSync(join(tmpdir(), "onlyness-lock-"));
+    const created = createSession({ entry: "blank" });
+    saveSessionAtomic(root, created);
+    writeFileSync(join(sessionDir(root, created.id), "session.lock"), "999999:dead");
+
+    const loaded = loadSession(root, created.id);
+    loaded.paradoxAck = true;
+    saveSessionAtomic(root, loaded);
+    expect(loadSession(root, created.id).paradoxAck).toBe(true);
+  });
 });
