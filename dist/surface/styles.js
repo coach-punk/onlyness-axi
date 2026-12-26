@@ -1532,7 +1532,12 @@ html {
   }
 
   .intro-dialog__head h2 {
-    font-size: 1.35rem;
+    font-size: 1.2rem;
+  }
+
+  .intro-dialog .stage-lead {
+    font-size: var(--text-xs);
+    line-height: 1.35;
   }
 
   .intro-dialog__head,
@@ -1547,26 +1552,31 @@ html {
   }
 
   .intro-dialog__head {
-    padding-top: var(--space-sm);
-    padding-bottom: var(--space-sm);
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
   }
 
   .intro-dialog__body {
-    gap: var(--space-xs);
-    padding-top: var(--space-xs);
-    padding-bottom: var(--space-xs);
+    gap: 0.45rem;
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
   }
 
   .intro-card {
-    padding: 0.4rem var(--space-sm);
+    padding: 0.32rem 0.65rem;
+  }
+
+  .intro-card p {
+    line-height: 1.32;
   }
 
   .intro-dialog__actions {
     flex-direction: column;
     align-items: stretch;
     flex-wrap: nowrap;
-    padding-top: var(--space-xs);
-    padding-bottom: var(--space-xs);
+    gap: 0.45rem;
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
   }
 
   .intro-dialog__actions button {
