@@ -120,6 +120,11 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain(".intro-dialog__actions {\n    flex-direction: column;");
     expect(html).toContain(".intro-dialog .stage-lead");
     expect(html).toContain("line-height: 1.32");
+    expect(html).toContain("grid-template-areas:\n      \"tag . focus\"\n      \"text text text\";");
+    expect(html).toContain(".guide-banner #btn-guide-focus");
+    expect(html).toContain("@media (max-width: 400px)");
+    expect(html).toContain(".brand-lockup h1 {\n    width: 100%;");
+    expect(html).toContain(".paradox-lab {\n    margin-top: var(--space-xs);");
     expect(html).toContain("Start with narrator voice");
     expect(html).toContain("if (offSelfY < 15)");
     expect(html).toContain("#svg-axis-1d .svg-label");
