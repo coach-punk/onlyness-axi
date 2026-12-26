@@ -97,14 +97,20 @@ export const statusCommand: CommandModule = {
     const nextLines: string[] = [];
     if (session.status === "paused") {
       nextLines.push(`1. onlyness-axi resume ${session.id} when human is ready`);
+    } else if (session.step === "done") {
+      nextLines.push(`1. onlyness-axi pitch ${session.id} --open`);
+      nextLines.push(`2. onlyness-axi result ${session.id}`);
+      nextLines.push(`3. onlyness-axi end ${session.id}`);
     } else if (gate.ok) {
       nextLines.push(`1. onlyness-axi advance ${session.id}`);
-      nextLines.push(`2. onlyness-axi coach ${session.id} --text "…"`);
+      nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
     } else {
-      nextLines.push(`1. onlyness-axi coach ${session.id} --text "…"`);
-      nextLines.push(`2. onlyness-axi submit ${session.id} --json '{…}'`);
+      nextLines.push(`1. onlyness-axi wait ${session.id} --since ${session.version}`);
+      nextLines.push(`2. onlyness-axi coach ${session.id} --text "…"`);
     }
-    nextLines.push(`${nextLines.length + 1}. onlyness-axi playbook ${playbookId}`);
+    if (session.step !== "done") {
+      nextLines.push(`${nextLines.length + 1}. onlyness-axi playbook ${playbookId}`);
+    }
     print(emitBlock("next", nextLines));
     return 0;
   },

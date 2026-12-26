@@ -55,7 +55,7 @@ const ICON_CLOSE = `<svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fil
 
 function coachEntriesHtml(log: CoachEntry[]): string {
   if (log.length === 0) {
-    return `<p class="field-hint">No coach notes yet. Submit a step or write a note below.</p>`;
+    return `<p class="field-hint">No coach notes yet. Continue a step or write a note below.</p>`;
   }
   return log
     .slice(-14)
@@ -1143,16 +1143,17 @@ ${narratorClientScript()}
 
   function setStatus(msg, kind) {
     var text = msg || "";
-    if (statusEl) statusEl.textContent = text;
+    var isError = kind === "error" && Boolean(text);
+    if (statusEl) statusEl.textContent = isError ? text : "";
     if (feedbackEl) {
-      feedbackEl.textContent = text;
-      feedbackEl.setAttribute("data-kind", text ? (kind || "info") : "");
+      feedbackEl.textContent = isError ? text : "";
+      feedbackEl.setAttribute("data-kind", isError ? "error" : "");
     }
     if (!text) {
       dismissToastByKey("status");
       return;
     }
-    if (kind !== "error") {
+    if (!isError) {
       dismissToastByKey("status");
       return;
     }
@@ -2902,7 +2903,7 @@ ${narratorClientScript()}
       if (!entries.length) {
         var emptyP = document.createElement("p");
         emptyP.className = "field-hint";
-        emptyP.textContent = "No coach notes yet. Submit a step or write a note below.";
+        emptyP.textContent = "No coach notes yet. Continue a step or write a note below.";
         logBox.appendChild(emptyP);
       } else {
         entries.forEach(function (e) {
@@ -2946,7 +2947,9 @@ ${narratorClientScript()}
       speakCue(cue);
       var headingId = next.step === "off_axis" ? "h-off-axis" : "h-" + next.step;
       var heading = el(headingId);
-      if (heading && typeof heading.focus === "function") heading.focus();
+      if (heading && typeof heading.focus === "function") {
+        try { heading.focus({ preventScroll: true }); } catch (e) { heading.focus(); }
+      }
       updateGuideBannerOnly();
       setTimeout(function () {
         refreshGuidance(true);
@@ -3011,6 +3014,7 @@ ${narratorClientScript()}
     } else {
       introDialog.setAttribute("open", "");
     }
+    introDialog.scrollTop = 0;
   }
 
   var openGuideBtn = el("btn-open-guide");
@@ -3089,6 +3093,7 @@ ${narratorClientScript()}
   if (!introSeen && state.step !== "done" && introDialog && typeof introDialog.showModal === "function") {
     try {
       introDialog.showModal();
+      introDialog.scrollTop = 0;
     } catch (e) {
       refreshGuidance(true);
     }

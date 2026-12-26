@@ -83,7 +83,7 @@ export function narratorClientScript() {
     if (!sel) return;
     var voices = listVoices();
     if (!voices.length) {
-      sel.innerHTML = '<option value="">Browser speech unavailable (captions active)</option>';
+      sel.innerHTML = '<option value="">Captions only</option>';
       sel.disabled = true;
       return;
     }

@@ -129,9 +129,11 @@ export const waitCommand: CommandModule = {
     const rootDir = root();
     let prev = snapshotOf(initial);
     if (since !== undefined && initial.version > since) {
+      const human = lastHuman(initial, 0);
       prev = {
         version: since,
-        step: initial.step,
+        step:
+          human && human.step !== initial.step ? human.step : initial.step,
         status: initial.status,
         logLen: 0,
       };

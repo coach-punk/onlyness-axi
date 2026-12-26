@@ -994,8 +994,8 @@ ${SHARED_BASE_CSS}
 
 .narrator-select {
   width: auto;
-  min-width: 10rem;
-  max-width: 14rem;
+  min-width: 8.5rem;
+  max-width: 16rem;
   min-height: 36px;
   font-size: var(--text-xs);
   padding: var(--space-2xs) var(--space-xs);
@@ -1723,7 +1723,7 @@ ${SHARED_BASE_CSS}
 
 @media (max-width: 720px) {
   .stage-shell {
-    padding-bottom: 8.5rem;
+    padding-bottom: 7.25rem;
   }
 
   .stage-header__inner,
@@ -1734,24 +1734,48 @@ ${SHARED_BASE_CSS}
     padding-right: var(--space-sm);
   }
 
+  .stage-header__inner {
+    gap: var(--space-xs);
+    padding-top: var(--space-xs);
+    padding-bottom: var(--space-xs);
+  }
+
   .brand-lockup {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2xs);
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  .brand-lockup h1 {
+    font-size: 1.05rem;
   }
 
   .session-meta .mono {
-    max-width: 9rem;
+    max-width: 7.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
+  .guide-banner {
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .guide-banner__text {
+    font-size: var(--text-xs);
+  }
+
   .actions-row {
     position: sticky;
-    bottom: calc(var(--narrator-offset, 6.5rem) + var(--space-xs));
+    bottom: calc(var(--narrator-offset, 5.5rem) + var(--space-xs));
     z-index: var(--z-raised);
-    padding: var(--space-sm) 0;
+    padding: var(--space-xs) 0;
     background: color-mix(in oklab, var(--color-paper) 92%, transparent);
+  }
+
+  .narrator-bar__inner {
+    gap: var(--space-2xs);
+    padding-top: var(--space-2xs);
+    padding-bottom: var(--space-2xs);
   }
 
   .narrator-line {
@@ -1759,10 +1783,27 @@ ${SHARED_BASE_CSS}
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    font-size: var(--text-xs);
+  }
+
+  .narrator-select {
+    display: none;
+  }
+
+  .intro-dialog {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .intro-dialog__head,
+  .intro-dialog__body,
+  .intro-dialog__actions {
+    padding-left: var(--space-md);
+    padding-right: var(--space-md);
   }
 
   .toast-item[popover] {
-    inset: auto var(--space-sm) calc(var(--narrator-offset, 6.5rem) + var(--toast-offset, 0px) + 3.25rem) auto;
+    inset: auto var(--space-sm) calc(var(--narrator-offset, 5.5rem) + var(--toast-offset, 0px) + 3.25rem) auto;
     width: min(22rem, calc(100vw - 1.25rem));
   }
 }
