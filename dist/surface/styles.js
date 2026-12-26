@@ -1458,14 +1458,6 @@ html {
     font-size: var(--text-xs);
   }
 
-  .actions-row {
-    position: sticky;
-    bottom: calc(var(--narrator-offset, 5.5rem) + var(--space-xs));
-    z-index: var(--z-raised);
-    padding: var(--space-xs) 0;
-    background: color-mix(in oklab, var(--color-paper) 92%, transparent);
-  }
-
   .narrator-bar__inner {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2xs);
@@ -1503,6 +1495,10 @@ html {
   .intro-dialog__actions {
     padding-left: var(--space-md);
     padding-right: var(--space-md);
+  }
+
+  .intro-dialog__body {
+    padding-bottom: 7.5rem;
   }
 
   .intro-dialog__actions {
