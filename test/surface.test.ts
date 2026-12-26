@@ -112,6 +112,8 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("window.scrollTo(0, 0)");
     expect(html).toContain("1. Workshop stage");
     expect(html).not.toContain("Workshop stage (left)");
+    expect(html).toContain(".intro-dialog__body");
+    expect(html).toContain("overflow: hidden");
   });
 
   it("uses authenticated token paths and EventSource in live mode", () => {

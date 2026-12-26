@@ -1139,7 +1139,7 @@ dialog::backdrop {
   background: var(--color-paper-2);
   color: var(--color-ink);
   box-shadow: var(--shadow-card);
-  overflow: auto;
+  overflow: hidden;
   transition-property: opacity, transform, display, overlay;
   transition-duration: 240ms;
   transition-timing-function: var(--ease-out);
@@ -1217,6 +1217,9 @@ dialog::backdrop {
   padding: var(--space-lg);
   display: grid;
   gap: var(--space-md);
+  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .intro-grid {
@@ -1270,6 +1273,7 @@ dialog::backdrop {
   padding: var(--space-md) var(--space-lg);
   border-top: var(--rule-hair) solid var(--color-rule);
   background: var(--color-paper);
+  flex-shrink: 0;
 }
 
 /* Toast Notifications (Popover API Top Layer) */
@@ -1500,15 +1504,6 @@ html {
   .intro-dialog__actions {
     padding-left: var(--space-md);
     padding-right: var(--space-md);
-  }
-
-  .intro-dialog__body {
-    padding-bottom: 7.5rem;
-  }
-
-  .intro-dialog__actions {
-    position: sticky;
-    bottom: 0;
   }
 
   .intro-flow {
