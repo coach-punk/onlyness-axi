@@ -249,13 +249,16 @@ function stampSessionWrite(session, disk) {
             session.previousStep = disk.previousStep;
     }
     else {
+        const revised = session.coachLog.some((entry) => entry.text.startsWith("revised back to"));
         const left = legacyStepLeft(session);
-        const revised = session.coachLog.at(-1)?.text.startsWith("revised back to") === true;
-        if (left) {
-            session.previousStep = left;
+        if (left || session.step !== "paradox" || revised) {
             session.stepVersion = disk.version;
+            if (left)
+                session.previousStep = left;
+            else
+                delete session.previousStep;
         }
-        else if (!revised) {
+        else {
             delete session.stepVersion;
         }
     }

@@ -107,13 +107,24 @@ export function priorStep(step) {
     return i > 0 ? STEP_ORDER[i - 1] : undefined;
 }
 export function legacyStepLeft(session) {
-    const last = session.coachLog.at(-1);
-    if (last?.role === "system" && last.text.startsWith("revised back to")) {
-        const currentIndex = STEP_ORDER.indexOf(session.step);
-        const later = [...session.coachLog]
-            .reverse()
-            .find((entry) => STEP_ORDER.indexOf(entry.step) > currentIndex);
-        return later?.step;
+    let reviseIndex = -1;
+    for (let i = session.coachLog.length - 1; i >= 0; i--) {
+        const entry = session.coachLog[i];
+        if (entry.role === "system" && entry.text.startsWith("revised back to")) {
+            reviseIndex = i;
+            break;
+        }
+    }
+    if (reviseIndex >= 0) {
+        const revise = session.coachLog[reviseIndex];
+        const target = revise.text.slice("revised back to ".length);
+        if (session.step === target || session.step === revise.step) {
+            const currentIndex = STEP_ORDER.indexOf(session.step);
+            const before = session.coachLog[reviseIndex - 1]?.step;
+            if (before && STEP_ORDER.indexOf(before) > currentIndex)
+                return before;
+            return undefined;
+        }
     }
     return priorStep(session.step);
 }

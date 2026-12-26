@@ -112,13 +112,17 @@ function eventsSince(
   done: ReadonlySet<string>,
 ): FoundEvent[] {
   const events: FoundEvent[] = [];
-  const left = session.previousStep ?? legacyStepLeft(session);
   const revised =
-    session.coachLog.at(-1)?.text.startsWith("revised back to") === true;
+    session.coachLog.some((entry) => entry.text.startsWith("revised back to"));
+  const left =
+    session.previousStep ??
+    (typeof session.stepVersion === "number" ? undefined : legacyStepLeft(session));
   const stepChanged =
     typeof session.stepVersion === "number"
-      ? Boolean(session.previousStep) && session.previousStep !== session.step
-      : Boolean(left) || revised;
+      ? session.previousStep
+        ? session.previousStep !== session.step
+        : session.step !== "paradox" || revised
+      : Boolean(left) || session.step !== "paradox" || revised;
   if (stepChanged) {
     events.push({
       event: "continue",

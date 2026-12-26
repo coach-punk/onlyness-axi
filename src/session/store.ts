@@ -293,13 +293,15 @@ function stampSessionWrite(session: Session, disk: DiskMeta | null): void {
     session.stepVersion = disk.stepVersion;
     if (disk.previousStep !== undefined) session.previousStep = disk.previousStep;
   } else {
+    const revised = session.coachLog.some((entry) =>
+      entry.text.startsWith("revised back to"),
+    );
     const left = legacyStepLeft(session);
-    const revised =
-      session.coachLog.at(-1)?.text.startsWith("revised back to") === true;
-    if (left) {
-      session.previousStep = left;
+    if (left || session.step !== "paradox" || revised) {
       session.stepVersion = disk.version;
-    } else if (!revised) {
+      if (left) session.previousStep = left;
+      else delete session.previousStep;
+    } else {
       delete session.stepVersion;
     }
   }
