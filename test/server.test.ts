@@ -288,5 +288,12 @@ describe("optional live SSE server with token auth", () => {
     expect(pitchRes.status).toBe(200);
     const pitchHtml = await pitchRes.text();
     expect(pitchHtml).toContain("vending machine");
+
+    const revised = loadSession(root, session.id);
+    revised.statement = "I am the only midnight bakery that sells sourdough from a locker";
+    saveSession(root, revised);
+    const refreshed = await fetch(`${base}/s/${srv.token}/pitch`);
+    expect(refreshed.status).toBe(200);
+    expect(await refreshed.text()).toContain("midnight bakery");
   });
 });

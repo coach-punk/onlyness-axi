@@ -2,7 +2,7 @@ import type { CommandModule } from "../cli/router.js";
 import { AxiError, UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { REVISABLE_STEPS, reviseStep } from "../session/steps.js";
-import { saveSession } from "../session/store.js";
+import { updateSession } from "../session/store.js";
 import type { StepId } from "../session/types.js";
 import {
   requireSession,
@@ -55,9 +55,22 @@ export const reviseCommand: CommandModule = {
       );
     }
 
-    session = reviseStep(session, target);
     const rootDir = root();
-    saveSession(rootDir, session);
+    session = updateSession(rootDir, id, (current) => {
+      if (current.status === "paused") {
+        throw new AxiError(
+          "session is paused",
+          `onlyness-axi resume ${id} before revising`,
+        );
+      }
+      if (current.status === "ended") {
+        throw new AxiError(
+          "session already ended",
+          "start a new session with onlyness-axi start",
+        );
+      }
+      return reviseStep(current, target);
+    });
     writeWorkshopFile(session, rootDir);
 
     const playbookId = target === "off_axis" ? "off-axis" : target;

@@ -1,6 +1,6 @@
 import { AxiError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
-import { loadSession, saveSession } from "../session/store.js";
+import { loadSession, updateSession } from "../session/store.js";
 import { requireSession, root, workshopFilePath, writeWorkshopFile, } from "./session-io.js";
 export function resumeSession(rootDir, sessionId) {
     let session;
@@ -13,22 +13,26 @@ export function resumeSession(rootDir, sessionId) {
     if (session.status === "ended") {
         throw new AxiError("session already ended", "start a new session with onlyness-axi start");
     }
-    const { chillReason: _dropped, ...rest } = session;
-    session = {
-        ...rest,
-        status: "active",
-        chillOfferedAt: null,
-        coachLog: [
-            ...session.coachLog,
-            {
-                at: new Date().toISOString(),
-                step: session.step,
-                role: "system",
-                text: "resume: back to the workshop",
-            },
-        ],
-    };
-    saveSession(rootDir, session);
+    session = updateSession(rootDir, sessionId, (current) => {
+        if (current.status === "ended") {
+            throw new AxiError("session already ended", "start a new session with onlyness-axi start");
+        }
+        const { chillReason: _dropped, ...rest } = current;
+        return {
+            ...rest,
+            status: "active",
+            chillOfferedAt: null,
+            coachLog: [
+                ...current.coachLog,
+                {
+                    at: new Date().toISOString(),
+                    step: current.step,
+                    role: "system",
+                    text: "resume: back to the workshop",
+                },
+            ],
+        };
+    });
     writeWorkshopFile(session, rootDir);
     return session;
 }

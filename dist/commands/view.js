@@ -1,7 +1,7 @@
 import { AxiError, UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { startServer } from "../server/http.js";
-import { clearServerInfo, ensureViewServer, serverPitchUrl, serverUrl, writeServerInfo, } from "../server/runtime.js";
+import { clearServerInfo, ensureViewServer, isServerHealthy, readServerInfo, serverPitchUrl, serverUrl, writeServerInfo, } from "../server/runtime.js";
 import { openInBrowser, requireSession, root } from "./session-io.js";
 const DEFAULT_IDLE_MS = 2 * 60 * 60 * 1000;
 export const viewCommand = {
@@ -65,6 +65,30 @@ export const viewCommand = {
             port = parsedPort;
         }
         const rootDir = root();
+        const existing = readServerInfo(rootDir, session.id);
+        if (existing && (await isServerHealthy(existing))) {
+            if (isDaemon)
+                return 0;
+            const url = serverUrl(existing);
+            const pitchUrl = serverPitchUrl(existing);
+            if (!parsed.flags["no-open"]) {
+                openInBrowser(url);
+            }
+            print(emitKV([
+                ["session", session.id],
+                ["status", session.status],
+                ["step", session.step],
+                ["mode", "live-http"],
+                ["port", existing.port],
+                ["url", url],
+                ["pitchUrl", pitchUrl],
+            ]));
+            print(emitBlock("next", [
+                `1. Open ${url} in your browser`,
+                `2. onlyness-axi status ${session.id}`,
+            ]));
+            return 0;
+        }
         if (isBg) {
             const info = await ensureViewServer(rootDir, session.id, {
                 port: port > 0 ? port : undefined,

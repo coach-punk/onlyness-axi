@@ -4,7 +4,7 @@ import type { CommandModule } from "../cli/router.js";
 import { AxiError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { serverUrl } from "../server/runtime.js";
-import { loadSession, saveSession, sessionDir } from "../session/store.js";
+import { loadSession, sessionDir, updateSession } from "../session/store.js";
 import type { Session } from "../session/types.js";
 import { renderChill } from "../surface/chill.js";
 import { chillFilePath, liveServerInfo, requireSession, root } from "./session-io.js";
@@ -38,24 +38,31 @@ export function pauseSession(
     );
   }
   const trimmedReason = reason?.trim() ? reason.trim() : undefined;
-  session = {
-    ...session,
-    status: "paused",
-    chillOfferedAt: null,
-    ...(trimmedReason !== undefined ? { chillReason: trimmedReason } : {}),
-    coachLog: [
-      ...session.coachLog,
-      {
-        at: new Date().toISOString(),
-        step: session.step,
-        role: "system",
-        text: trimmedReason
-          ? `chill: paused — ${trimmedReason}`
-          : "chill: paused — take a break and come back later",
-      },
-    ],
-  };
-  saveSession(rootDir, session);
+  session = updateSession(rootDir, sessionId, (current) => {
+    if (current.status === "ended") {
+      throw new AxiError(
+        "session already ended",
+        "start a new session with onlyness-axi start",
+      );
+    }
+    return {
+      ...current,
+      status: "paused",
+      chillOfferedAt: null,
+      ...(trimmedReason !== undefined ? { chillReason: trimmedReason } : {}),
+      coachLog: [
+        ...current.coachLog,
+        {
+          at: new Date().toISOString(),
+          step: current.step,
+          role: "system",
+          text: trimmedReason
+            ? `chill: paused — ${trimmedReason}`
+            : "chill: paused — take a break and come back later",
+        },
+      ],
+    };
+  });
   writeChillFile(
     rootDir,
     session.id,

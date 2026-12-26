@@ -1,6 +1,6 @@
 import { AxiError, UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, emitList, print } from "../output/toon.js";
-import { saveSession } from "../session/store.js";
+import { updateSession } from "../session/store.js";
 import { runRubric } from "../truthmode/rubric.js";
 import { emptyTruthmode, requireSession, root, workshopFilePath, writeWorkshopFile, } from "./session-io.js";
 function parseSub(raw) {
@@ -58,20 +58,26 @@ function runCheck(sessionId) {
         throw new AxiError("session is paused", `onlyness-axi resume ${sessionId} before running truthmode`);
     }
     const rootDir = root();
-    const { verdict, checks } = runRubric(session.statement, session.arena);
-    session = {
-        ...session,
-        truthmode: {
-            ...(session.truthmode ?? emptyTruthmode()),
-            verdict,
-            checks,
-        },
-    };
-    saveSession(rootDir, session);
+    session = updateSession(rootDir, sessionId, (current) => {
+        if (current.status === "paused") {
+            throw new AxiError("session is paused", `onlyness-axi resume ${sessionId} before running truthmode`);
+        }
+        const rubric = runRubric(current.statement, current.arena);
+        return {
+            ...current,
+            truthmode: {
+                ...(current.truthmode ?? emptyTruthmode()),
+                verdict: rubric.verdict,
+                checks: rubric.checks,
+            },
+        };
+    });
     const workshopFile = writeWorkshopFile(session, rootDir);
+    const verdict = session.truthmode?.verdict ?? null;
+    const checks = session.truthmode?.checks ?? [];
     print(emitKV([
         ["session", session.id],
-        ["verdict", verdict],
+        ["verdict", verdict ?? ""],
         ["statement", session.statement],
         ["workshopFile", workshopFile],
     ]));
@@ -106,14 +112,18 @@ function runSetSwap(sessionId, textFlag) {
         throw new AxiError("session is paused", `onlyness-axi resume ${sessionId} before set-swap`);
     }
     const rootDir = root();
-    session = {
-        ...session,
-        truthmode: {
-            ...(session.truthmode ?? emptyTruthmode()),
-            swap: textFlag.trim(),
-        },
-    };
-    saveSession(rootDir, session);
+    session = updateSession(rootDir, sessionId, (current) => {
+        if (current.status === "paused") {
+            throw new AxiError("session is paused", `onlyness-axi resume ${sessionId} before set-swap`);
+        }
+        return {
+            ...current,
+            truthmode: {
+                ...(current.truthmode ?? emptyTruthmode()),
+                swap: textFlag.trim(),
+            },
+        };
+    });
     writeWorkshopFile(session, rootDir);
     print(emitKV([
         ["session", session.id],

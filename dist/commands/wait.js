@@ -1,9 +1,11 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { truncate } from "../output/truncate.js";
 import { coachJobGuidance, nextCoachJob } from "../session/coach.js";
-import { canAdvance } from "../session/steps.js";
-import { loadSession } from "../session/store.js";
+import { canAdvance, legacyStepLeft } from "../session/steps.js";
+import { loadSession, sessionDir } from "../session/store.js";
 import { requireSession, root } from "./session-io.js";
 function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -16,38 +18,131 @@ function snapshotOf(session) {
         logLen: session.coachLog.length,
     };
 }
-function lastHuman(session, from = 0) {
-    for (let i = session.coachLog.length - 1; i >= from; i--) {
-        const entry = session.coachLog[i];
-        if (entry?.role === "human")
-            return entry;
-    }
-    return undefined;
-}
 function isHelp(text) {
     return /\b(help|stuck|need coach|i'?m lost)\b/i.test(text);
 }
-function detectEvent(prev, session) {
+function noteVersion(entry, session) {
+    if (typeof entry.version === "number" && entry.version > 0)
+        return entry.version;
+    return session.version;
+}
+function noteEvent(entries, session) {
+    if (entries.length === 0)
+        return null;
+    const version = Math.min(...entries.map((entry) => noteVersion(entry, session)));
+    const batch = entries.filter((entry) => noteVersion(entry, session) === version);
+    return {
+        event: batch.some((entry) => isHelp(entry.text)) ? "help" : "note",
+        text: batch.map((entry) => entry.text).join("\n"),
+        version,
+    };
+}
+function eventKey(found) {
+    if (found.event === "note" || found.event === "help") {
+        return `note:${found.version}`;
+    }
+    return found.event;
+}
+function earliest(events) {
+    if (events.length === 0)
+        return null;
+    return events.reduce((best, event) => event.version < best.version ? event : best);
+}
+function isPending(found, since, done) {
+    if (done.has(eventKey(found)))
+        return false;
+    if (found.version > since)
+        return true;
+    return found.version === since && done.size > 0;
+}
+function detectEvents(prev, session) {
+    const events = [];
     if (session.step !== prev.step) {
-        return {
+        events.push({
             event: "continue",
             text: `Moved from ${prev.step} to ${session.step}.`,
-        };
+            version: session.stepVersion ?? session.version,
+        });
     }
     if (session.status !== prev.status) {
-        return {
+        events.push({
             event: "status",
             text: `Session is now ${session.status}.`,
-        };
+            version: session.statusVersion ?? session.version,
+        });
     }
-    const human = lastHuman(session, prev.logLen);
-    if (human) {
-        return {
-            event: isHelp(human.text) ? "help" : "note",
-            text: human.text,
-        };
+    const note = noteEvent(session.coachLog.slice(prev.logLen).filter((entry) => entry.role === "human"), session);
+    if (note)
+        events.push(note);
+    return events;
+}
+function eventsSince(session, since, done) {
+    const events = [];
+    const revised = session.coachLog.some((entry) => entry.text.startsWith("revised back to"));
+    const left = session.previousStep ??
+        (typeof session.stepVersion === "number" ? undefined : legacyStepLeft(session));
+    const stepChanged = typeof session.stepVersion === "number"
+        ? session.previousStep
+            ? session.previousStep !== session.step
+            : session.step !== "paradox" || revised
+        : Boolean(left) || session.step !== "paradox" || revised;
+    if (stepChanged) {
+        events.push({
+            event: "continue",
+            text: left
+                ? `Moved from ${left} to ${session.step}.`
+                : `Moved to ${session.step}.`,
+            version: session.stepVersion ?? session.version,
+        });
     }
-    return null;
+    const statusChanged = typeof session.statusVersion === "number"
+        ? session.statusVersion > 1 || session.status !== "active"
+        : session.status !== "active";
+    if (statusChanged) {
+        events.push({
+            event: "status",
+            text: `Session is now ${session.status}.`,
+            version: session.statusVersion ?? session.version,
+        });
+    }
+    const note = noteEvent(session.coachLog.filter((entry) => {
+        if (entry.role !== "human")
+            return false;
+        const version = noteVersion(entry, session);
+        if (done.has(`note:${version}`))
+            return false;
+        return version > since || (version === since && done.size > 0);
+    }), session);
+    if (note)
+        events.push(note);
+    return events;
+}
+function pendingSince(session, since, done) {
+    return earliest(eventsSince(session, since, done).filter((event) => isPending(event, since, done)));
+}
+function waitCursorPath(rootDir, id) {
+    return join(sessionDir(rootDir, id), "wait-cursor.json");
+}
+function readWaitCursor(rootDir, id) {
+    const path = waitCursorPath(rootDir, id);
+    if (!existsSync(path))
+        return undefined;
+    try {
+        const raw = JSON.parse(readFileSync(path, "utf8"));
+        if (typeof raw.version !== "number" || !Number.isInteger(raw.version)) {
+            return undefined;
+        }
+        const done = Array.isArray(raw.done)
+            ? raw.done.filter((item) => typeof item === "string")
+            : [];
+        return { version: raw.version, done };
+    }
+    catch {
+        return undefined;
+    }
+}
+function writeWaitCursor(rootDir, id, version, done = []) {
+    writeFileSync(waitCursorPath(rootDir, id), JSON.stringify(done.length > 0 ? { version, done } : { version }, null, 2), "utf8");
 }
 function parseWaitSeconds(raw) {
     if (raw === undefined || raw === null || raw === "")
@@ -101,35 +196,40 @@ export const waitCommand = {
             }
         }
         const rootDir = root();
-        let prev = snapshotOf(initial);
-        if (since !== undefined && initial.version > since) {
-            const human = lastHuman(initial, 0);
-            prev = {
-                version: since,
-                step: human && human.step !== initial.step ? human.step : initial.step,
-                status: initial.status,
-                logLen: 0,
-            };
-        }
-        const deadline = Date.now() + waitSec * 1000;
+        const saved = readWaitCursor(rootDir, initial.id);
+        const cursor = since ?? saved?.version ?? 1;
+        const done = new Set(saved && saved.version === cursor ? saved.done : []);
         let session = initial;
-        let found = detectEvent(prev, session);
-        while (!found && Date.now() < deadline) {
-            await sleep(300);
-            session = loadSession(rootDir, initial.id);
-            found = detectEvent(prev, session);
+        let found = session.version > cursor || done.size > 0
+            ? pendingSince(session, cursor, done)
+            : null;
+        if (!found) {
+            const prev = snapshotOf(session);
+            const deadline = Date.now() + waitSec * 1000;
+            while (!found && Date.now() < deadline) {
+                await sleep(300);
+                session = loadSession(rootDir, initial.id);
+                found = earliest(detectEvents(prev, session).filter((event) => isPending(event, cursor, done)));
+            }
+        }
+        if (found) {
+            const reported = new Set(done);
+            reported.add(eventKey(found));
+            const siblings = eventsSince(session, found.version, reported).some((event) => event.version === found.version && !reported.has(eventKey(event)));
+            writeWaitCursor(rootDir, session.id, found.version, siblings ? [...reported] : []);
         }
         const gate = canAdvance(session);
         const job = nextCoachJob(session.coachBudget.used);
         const event = found?.event ?? "timeout";
         const rawText = found?.text ?? "No human continue, note, or help yet.";
         const text = full ? rawText : truncate(rawText, 280).text;
+        const cursorVersion = found?.version ?? session.version;
         print(emitKV([
             ["session", session.id],
             ["event", event],
             ["step", session.step],
             ["status", session.status],
-            ["version", String(session.version)],
+            ["version", String(cursorVersion)],
             ["gate", gate.ok ? "ready" : "blocked"],
             ["gateReason", gate.reason ?? ""],
             ["coachBudgetUsed", `${session.coachBudget.used}/${session.coachBudget.max}`],
@@ -139,16 +239,16 @@ export const waitCommand = {
         ]));
         const nextLines = [];
         if (event === "timeout") {
-            nextLines.push(`1. onlyness-axi wait ${session.id} --since ${session.version}`);
+            nextLines.push(`1. onlyness-axi wait ${session.id} --since ${cursorVersion}`);
             nextLines.push(`2. onlyness-axi status ${session.id}`);
         }
         else if (event === "help" || event === "note") {
             nextLines.push(`1. onlyness-axi coach ${session.id} --text "…"`);
-            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
+            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${cursorVersion}`);
         }
         else if (gate.ok && session.step !== "done") {
             nextLines.push(`1. onlyness-axi advance ${session.id}`);
-            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
+            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${cursorVersion}`);
         }
         else if (session.step === "done") {
             nextLines.push(`1. onlyness-axi pitch ${session.id} --open`);
@@ -156,7 +256,7 @@ export const waitCommand = {
         }
         else {
             nextLines.push(`1. onlyness-axi status ${session.id}`);
-            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
+            nextLines.push(`2. onlyness-axi wait ${session.id} --since ${cursorVersion}`);
         }
         print(emitBlock("next", nextLines));
         return 0;

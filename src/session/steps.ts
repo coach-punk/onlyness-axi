@@ -156,6 +156,36 @@ export function nextStep(step: StepId): StepId {
   return STEP_ORDER[Math.min(i + 1, STEP_ORDER.length - 1)]!;
 }
 
+export function priorStep(step: StepId): StepId | undefined {
+  const i = STEP_ORDER.indexOf(step);
+  return i > 0 ? STEP_ORDER[i - 1] : undefined;
+}
+
+export function legacyStepLeft(session: {
+  step: StepId;
+  coachLog: Array<{ step: StepId; role: string; text: string }>;
+}): StepId | undefined {
+  let reviseIndex = -1;
+  for (let i = session.coachLog.length - 1; i >= 0; i--) {
+    const entry = session.coachLog[i]!;
+    if (entry.role === "system" && entry.text.startsWith("revised back to")) {
+      reviseIndex = i;
+      break;
+    }
+  }
+  if (reviseIndex >= 0) {
+    const revise = session.coachLog[reviseIndex]!;
+    const target = revise.text.slice("revised back to ".length) as StepId;
+    if (session.step === target || session.step === revise.step) {
+      const currentIndex = STEP_ORDER.indexOf(session.step);
+      const before = session.coachLog[reviseIndex - 1]?.step;
+      if (before && STEP_ORDER.indexOf(before) > currentIndex) return before;
+      return undefined;
+    }
+  }
+  return priorStep(session.step);
+}
+
 function nonEmpty(...vals: string[]): boolean {
   return vals.every((v) => v.trim().length > 0);
 }

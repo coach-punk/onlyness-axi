@@ -128,7 +128,7 @@ export const startCommand = {
                 print(emitBlock("next", [
                     `1. Open ${url} in browser (or forward port ${info.port} if remote)`,
                     `2. Gather mutual context; optional: onlyness-axi prefill ${session.id} --industry "…" --offering "…" --audience "…"`,
-                    `3. onlyness-axi wait ${session.id}`,
+                    `3. onlyness-axi wait ${session.id} --since ${session.version}`,
                 ]));
                 return 0;
             }
@@ -151,7 +151,7 @@ export const startCommand = {
                 print(emitBlock("next", [
                     `1. For full macOS browser voice & live sync: onlyness-axi view ${session.id}`,
                     `2. Gather mutual context; optional: onlyness-axi prefill ${session.id} --industry "…" --offering "…" --audience "…"`,
-                    `3. onlyness-axi wait ${session.id}`,
+                    `3. onlyness-axi wait ${session.id} --since ${session.version}`,
                 ]));
                 return 0;
             }
@@ -169,7 +169,7 @@ export const startCommand = {
         print(emitBlock("next", [
             `1. Gather mutual context; optional: onlyness-axi prefill ${session.id} --industry "…" --offering "…" --audience "…"`,
             `2. Start HTTP server anytime: onlyness-axi view ${session.id}`,
-            `3. onlyness-axi wait ${session.id}`,
+            `3. onlyness-axi wait ${session.id} --since ${session.version}`,
         ]));
         return 0;
     },

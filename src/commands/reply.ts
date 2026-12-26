@@ -2,7 +2,7 @@ import type { CommandModule } from "../cli/router.js";
 import { AxiError, UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { consumeCoachTurn } from "../session/coach.js";
-import { saveSession } from "../session/store.js";
+import { updateSession } from "../session/store.js";
 import type { Session } from "../session/types.js";
 import {
   requireSession,
@@ -86,28 +86,41 @@ export const coachCommand: CommandModule = {
       );
     }
 
-    // Chill offers never burn clarify/ground/mirror budget.
-    if (asSystem || offerChill) {
-      session = appendSystem(session, text);
-    } else {
-      const result = consumeCoachTurn(session, text);
-      if (result.exhausted) {
+    session = updateSession(rootDir, id, (current) => {
+      if (current.status === "paused") {
         throw new AxiError(
-          "coach budget exhausted for this step",
-          "offer exits (examples / stuck / weak advance), chill, revise, or advance when gate ready",
+          "session is paused",
+          `onlyness-axi resume ${id} before coaching`,
         );
       }
-      session = result.session;
-    }
-
-    if (offerChill) {
-      session = {
-        ...session,
-        chillOfferedAt: new Date().toISOString(),
-      };
-    }
-
-    saveSession(rootDir, session);
+      if (current.status === "ended") {
+        throw new AxiError(
+          "session already ended",
+          "start a new session with onlyness-axi start",
+        );
+      }
+      // Chill offers never burn clarify/ground/mirror budget.
+      let next = current;
+      if (asSystem || offerChill) {
+        next = appendSystem(current, text);
+      } else {
+        const result = consumeCoachTurn(current, text);
+        if (result.exhausted) {
+          throw new AxiError(
+            "coach budget exhausted for this step",
+            "offer exits (examples / stuck / weak advance), chill, revise, or advance when gate ready",
+          );
+        }
+        next = result.session;
+      }
+      if (offerChill) {
+        next = {
+          ...next,
+          chillOfferedAt: new Date().toISOString(),
+        };
+      }
+      return next;
+    });
     writeWorkshopFile(session, rootDir);
 
     print(
