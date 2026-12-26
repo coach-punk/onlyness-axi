@@ -587,7 +587,7 @@ ${workshopCss()}
       <section id="sec-done" class="well${show(step, "done")}" aria-labelledby="h-done">
         <div class="stage-head">
           <h2 id="h-done" tabindex="-1">Workshop complete</h2>
-          <span class="field-hint">Your philosophy deliverable is ready</span>
+          <span class="field-hint">Your pitch page is ready</span>
         </div>
         <div class="formula-preview" id="done-statement-display">${escapeHtml(session.statement || "No statement recorded.")}</div>
         <div id="done-verdict-box">${truthmodeServerVerdictHtml(tm)}</div>
@@ -660,7 +660,7 @@ ${workshopCss()}
     <div class="intro-grid">
       <div class="intro-card">
         <h3>1. Workshop stage</h3>
-        <p>Complete the active step here. Toggle charts, drag markers on the spatial map, or fill the fields. Watch for the glowing ember ring showing what to click next.</p>
+        <p>Complete the active step here. Toggle charts, drag markers on the spatial map, or fill the fields. Watch for the outlined control showing what to click next.</p>
       </div>
       <div class="intro-card">
         <h3>2. Continue when ready</h3>

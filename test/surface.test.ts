@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createSession } from "../src/session/store.js";
 import { renderChill } from "../src/surface/chill.js";
@@ -52,11 +53,18 @@ function richSession() {
 }
 
 describe("narrated spatial surface templates", () => {
-  it("renders Kiln workshop stage with interactive 1D/2D SVGs, narrator, and revise controls", () => {
+  it("renders Brand Book workshop stage with interactive 1D/2D SVGs, narrator, and revise controls", () => {
     const html = renderWorkshop(richSession(), { live: false, token: "" });
-    expect(html).toContain("Hallmark");
     expect(html).toContain("--color-paper");
-    expect(html).toContain("Boska");
+    expect(html).toContain("Google Sans Flex");
+    expect(html).toContain("Google Sans Code");
+    expect(html).toContain('"ROND" 0');
+    expect(html).not.toContain("Host Grotesk");
+    expect(html).not.toContain("JetBrains Mono");
+    expect(html).not.toContain("Boska");
+    expect(html).not.toContain("Geist");
+    expect(html).not.toContain("fonts.googleapis.com");
+    expect(html).not.toContain("api.fontshare.com");
     expect(html).toContain("svg-axis-1d");
     expect(html).toContain("svg-off-axis-2d");
     expect(html).toContain("paradox-svg");
@@ -84,7 +92,7 @@ describe("narrated spatial surface templates", () => {
     expect(visible).not.toMatch(/[—–]/);
   });
 
-  it("renders intro guide modal dialog, persistent guide banner, ember pulse CSS, and toast region", () => {
+  it("renders intro guide modal dialog, persistent guide banner, active-step outline, and toast region", () => {
     const html = renderWorkshop(richSession(), { live: true, token: "tok_guide_1" });
     expect(html).toContain('<dialog id="intro-dialog"');
     expect(html).toContain('closedby="any"');
@@ -105,7 +113,13 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("transition-behavior: allow-discrete");
     expect(html).toContain("@starting-style");
     expect(html).toContain("overscroll-behavior: contain");
-    expect(html).toContain("@keyframes ember-beacon");
+    expect(html).toContain('[data-cue="active"]');
+    expect(html).toContain("outline: 2px solid var(--color-focus)");
+    expect(html).not.toContain("ember-beacon");
+    expect(html).not.toContain("backdrop-filter");
+    expect(html).toContain("color-scheme: light");
+    expect(html).toContain("#F7F8FA");
+    expect(html).toContain("#0E7C66");
     expect(html).toContain(".narrator-select");
     expect(html).toContain("display: none");
     expect(html).toContain("--narrator-offset");
@@ -119,7 +133,7 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("flex-wrap: nowrap");
     expect(html).toContain(".intro-dialog__actions {\n    flex-direction: column;");
     expect(html).toContain(".intro-dialog .stage-lead");
-    expect(html).toContain("line-height: 1.32");
+    expect(html).toContain("line-height: 1.45");
     expect(html).toContain("grid-template-areas:\n      \"tag . focus\"\n      \"text text text\";");
     expect(html).toContain(".guide-banner #btn-guide-focus");
     expect(html).toContain("@media (max-width: 400px)");
@@ -221,5 +235,40 @@ describe("narrated spatial surface templates", () => {
         expect(joined).not.toContain("split(/s+/)");
       }
     }
+  });
+
+  it("ships Brand Book tokens, bundled OFL fonts, phone type floor, and 44px tap targets", () => {
+    const html = renderWorkshop(richSession(), { live: true, token: "tok_brand" });
+    expect(html).toContain("--color-paper: #F7F8FA");
+    expect(html).toContain("--color-paper-2: #272F29");
+    expect(html).toContain("--color-paper-3: #3A433C");
+    expect(html).toContain("--color-ink: #1A221C");
+    expect(html).toContain("--color-muted: #5A6B5E");
+    expect(html).toContain("--radius-card: 4px");
+    expect(html).toContain("--radius-pill: 4px");
+    expect(html).toContain(".step-chip {\n  display: inline-flex;");
+    expect(html).toContain("min-height: 44px;\n  min-width: 44px;");
+    expect(html).toContain(".narrator-select");
+    expect(html).toContain(".toast-close {\n  min-height: 44px;\n  min-width: 44px;");
+    expect(html).toContain(".rival-pill button {\n  min-height: 44px;\n  min-width: 44px;");
+    expect(html).toContain(".cut-chip button {\n  min-height: 44px;\n  min-width: 44px;");
+    expect(html).not.toContain("-webkit-line-clamp: 2");
+    expect(html).toContain(".guide-banner__text {\n    grid-area: text;\n    font-size: var(--text-base);");
+    expect(html).toContain(".narrator-line {\n    font-size: var(--text-base);");
+    expect(html).toContain("data:font/woff2;base64,");
+    expect(html).toContain("Your pitch page is ready");
+    expect(html).toContain("outlined control showing what to click next");
+
+    expect(html).toContain("--text-h1: 2rem");
+    expect(html).toContain("--text-h1-desktop: 2.5rem");
+    expect(html).toContain("--text-body: 1.0625rem");
+    expect(html).toContain("font-variation-settings: \"ROND\" 0, \"wdth\" 100, \"slnt\" 0");
+
+    const flexOfl = readFileSync(new URL("../fonts/GoogleSansFlex-OFL.txt", import.meta.url), "utf8");
+    const codeOfl = readFileSync(new URL("../fonts/GoogleSansCode-OFL.txt", import.meta.url), "utf8");
+    expect(flexOfl).toContain("SIL OPEN FONT LICENSE Version 1.1");
+    expect(codeOfl).toContain("SIL OPEN FONT LICENSE Version 1.1");
+    expect(flexOfl).toContain("Google Sans Flex");
+    expect(codeOfl).toContain("Google Sans Code");
   });
 });

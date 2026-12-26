@@ -1,49 +1,55 @@
 // src/surface/styles.ts
-// Kiln (ember) stylesheets for workshop.html, pitch.html, and chill.html.
-export const KILN_FONTS_HTML = `<link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
-<link href="https://api.fontshare.com/v2/css?f[]=boska@500&display=swap" rel="stylesheet" />
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />`;
-export const KILN_FAVICON_HTML = `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231b1512'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23d97736'/%3E%3C/svg%3E" />`;
-const KILN_ROOT_TOKENS = `:root {
-  color-scheme: dark;
-  --color-paper: oklch(13% 0.012 40);
-  --color-paper-2: oklch(17.5% 0.016 40);
-  --color-paper-3: oklch(22% 0.018 40);
-  --color-ink: oklch(94% 0.02 80);
-  --color-ink-2: oklch(84% 0.025 70);
-  --color-muted: oklch(72% 0.03 60);
-  --color-rule: oklch(96% 0.01 80 / 0.14);
-  --color-field-border: oklch(72% 0.03 60);
-  --color-accent: oklch(70% 0.2 45);
-  --color-accent-ink: oklch(14% 0.02 40);
-  --color-focus: oklch(76% 0.19 56);
-  --color-error: oklch(68% 0.19 25);
-  --color-error-surface: oklch(24% 0.06 25);
-  --color-pass: oklch(75% 0.14 148);
-  --color-pass-surface: oklch(23% 0.05 148);
-  --color-warn: oklch(82% 0.14 78);
-  --color-warn-surface: oklch(24% 0.05 78);
-  --heat-0: oklch(12% 0.012 40);
-  --heat-1: oklch(22% 0.07 22);
-  --heat-2: oklch(40% 0.16 27);
-  --heat-3: oklch(60% 0.21 36);
-  --heat-4: oklch(76% 0.19 56);
-  --heat-5: oklch(89% 0.14 78);
-  --heat-6: oklch(98% 0.04 95);
+// Brand Book stylesheets for workshop.html, pitch.html, and chill.html.
+import { BRAND_FONT_FACE_CSS } from "./font-data.js";
+export const KILN_FONTS_HTML = "";
+export const KILN_FAVICON_HTML = `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2301190B'/%3E%3Crect x='8' y='8' width='16' height='16' rx='2' fill='%230E7C66'/%3E%3C/svg%3E" />`;
+const KILN_ROOT_TOKENS = `${BRAND_FONT_FACE_CSS}
+:root {
+  color-scheme: light;
+  --color-paper: #F7F8FA;
+  --color-paper-2: #EEF5EF;
+  --color-paper-3: #DCE3D6;
+  --color-ink: #1A221C;
+  --color-ink-2: #1A221C;
+  --color-muted: #5A6B5E;
+  --color-rule: #CDD6C6;
+  --color-field-border: #5A6B5E;
+  --color-accent: #0E7C66;
+  --color-accent-hover: #0A6A57;
+  --color-accent-ink: #F4FFFB;
+  --color-focus: #0E7C66;
+  --color-error: #9B2C2C;
+  --color-error-surface: #FDECEC;
+  --color-pass: #0A6A57;
+  --color-pass-surface: #E5F3EA;
+  --color-warn: #7A4E00;
+  --color-warn-surface: #FFF4D6;
+  --color-backdrop: rgb(26 34 28 / 0.48);
 
-  --font-display: "Boska", "Iowan Old Style", Georgia, serif;
-  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: "Geist Mono", ui-monospace, monospace;
+  --font-sans: "Google Sans Flex", system-ui, sans-serif;
+  --font-mono: "Google Sans Code", ui-monospace, monospace;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-display: var(--font-sans);
+  --font-ui: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-outlier: var(--font-mono);
 
-  --text-xs: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.1875rem;
-  --text-title: clamp(1.25rem, 1.8vw, 1.5rem);
-  --text-section: clamp(1.65rem, 2.8vw, 2.35rem);
-  --text-display-s: clamp(2rem, 3.6vw, 3rem);
-  --text-display: clamp(2.4rem, 4.8vw, 4.1rem);
+  --text-h1: 2rem;
+  --text-h1-desktop: 2.5rem;
+  --text-h2: 1.5rem;
+  --text-h3: 1.1875rem;
+  --text-body: 1.0625rem;
+  --text-small: 0.875rem;
+  --text-mono: 0.9375rem;
+  --tracking: 0;
+  --text-xs: var(--text-small);
+  --text-sm: var(--text-small);
+  --text-base: var(--text-body);
+  --text-lg: var(--text-h3);
+  --text-title: var(--text-h2);
+  --text-section: var(--text-h2);
+  --text-display-s: var(--text-h1);
+  --text-display: var(--text-h1);
 
   --space-3xs: 0.125rem;
   --space-2xs: 0.25rem;
@@ -51,22 +57,22 @@ const KILN_ROOT_TOKENS = `:root {
   --space-sm: 0.75rem;
   --space-md: 1rem;
   --space-lg: 1.5rem;
-  --space-xl: 2.5rem;
+  --space-xl: 2rem;
   --space-2xl: 4rem;
 
-  --radius-card: 1.25rem;
-  --radius-well: 1rem;
-  --radius-sm: 0.5rem;
-  --radius-pill: 999px;
+  --radius-card: 4px;
+  --radius-well: 4px;
+  --radius-sm: 2px;
+  --radius-pill: 4px;
   --rule-hair: 1px;
-  --shadow-card: 0 28px 60px -28px oklch(8% 0.01 40 / 0.55);
+  --shadow-card: none;
 
-  --tracking-display: -0.02em;
-  --display-weight: 500;
+  --tracking-display: 0;
+  --display-weight: 600;
 
   --dur-micro: 120ms;
   --dur-short: 220ms;
-  --dur-long: 420ms;
+  --dur-long: 240ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
 
@@ -74,6 +80,31 @@ const KILN_ROOT_TOKENS = `:root {
   --z-raised: 10;
   --z-sticky: 200;
   --z-sticky-nav: 300;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-paper: #1A221C;
+    --color-paper-2: #272F29;
+    --color-paper-3: #3A433C;
+    --color-ink: #FFFFFF;
+    --color-ink-2: #FFFFFF;
+    --color-muted: #9FA3A0;
+    --color-rule: #3A433C;
+    --color-field-border: #9FA3A0;
+    --color-accent: #5F9A6A;
+    --color-accent-hover: #DCE3D6;
+    --color-accent-ink: #1A221C;
+    --color-focus: #DCE3D6;
+    --color-error: #F4C7C3;
+    --color-error-surface: #3A1C1C;
+    --color-pass: #B7E0C2;
+    --color-pass-surface: #1C3324;
+    --color-warn: #F0D7A2;
+    --color-warn-surface: #3A2A10;
+    --color-backdrop: rgb(0 0 0 / 0.56);
+  }
 }`;
 const SHARED_BASE_CSS = `
 *, *::before, *::after {
@@ -86,16 +117,29 @@ html, body {
   padding: 0;
 }
 
+:root {
+  font-optical-sizing: auto;
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);
-  font-family: var(--font-body);
-  font-size: var(--text-base);
-  line-height: 1.58;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: var(--tracking);
+  font-optical-sizing: auto;
+  font-variation-settings: "ROND" 0, "wdth" 100, "slnt" 0;
   font-synthesis: none;
   accent-color: var(--color-accent);
   caret-color: var(--color-focus);
   scrollbar-color: var(--color-muted) var(--color-paper);
+}
+
+em, i, cite {
+  font-style: italic;
+  font-variation-settings: "ROND" 0, "wdth" 100;
 }
 
 ::selection {
@@ -104,15 +148,35 @@ body {
 }
 
 h1, h2, h3, h4 {
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--tracking-display);
-  line-height: 1.06;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--color-ink);
   text-wrap: balance;
   overflow-wrap: break-word;
   min-width: 0;
   margin: 0;
+}
+
+h1 {
+  font-size: var(--text-h1);
+  line-height: 1.15;
+}
+
+h2 {
+  font-size: var(--text-h2);
+  line-height: 1.25;
+}
+
+h3 {
+  font-size: var(--text-h3);
+  line-height: 1.35;
+}
+
+@media (min-width: 1024px) {
+  h1 {
+    font-size: var(--text-h1-desktop);
+  }
 }
 
 p {
@@ -158,15 +222,15 @@ a:hover {
   background: var(--color-accent);
   color: var(--color-accent-ink);
   padding: var(--space-xs) var(--space-md);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   font-weight: 500;
   text-decoration: none;
 }
 
 .figure {
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  letter-spacing: -0.03em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -174,9 +238,10 @@ a:hover {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.mono {
-  font-family: var(--font-outlier);
-  font-size: var(--text-sm);
+code, kbd, samp, pre, .mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  font-weight: 500;
 }
 
 button, .btn {
@@ -186,7 +251,7 @@ button, .btn {
   gap: var(--space-xs);
   min-height: 44px;
   padding: 0 var(--space-lg);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-card);
   border: var(--rule-hair) solid var(--color-field-border);
   background: transparent;
   color: var(--color-ink);
@@ -223,8 +288,8 @@ button:disabled {
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
-  border-color: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
 }
 
 .btn--secondary {
@@ -240,15 +305,9 @@ button:disabled {
 }
 
 .btn--compact {
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 var(--space-md);
-  position: relative;
-}
-
-.btn--compact::before {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
 }
 
 label, .field-label {
@@ -323,6 +382,7 @@ textarea {
   display: flex;
   align-items: flex-start;
   gap: var(--space-sm);
+  min-height: 44px;
   padding: var(--space-sm);
   border-radius: var(--radius-sm);
   border: var(--rule-hair) solid var(--color-rule);
@@ -387,8 +447,7 @@ textarea {
 }
 `;
 export function workshopCss() {
-    return `/* Hallmark · shape: app screen · genre: atmospheric · theme: kiln (1/3, ember) · posture: full-palette · signature: 1D-to-2D spatial axis-to-off-axis positioning canvas with British narrator · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H4 E5 S5 R4 V5 · weakest: R, kept one smoked well layer and hairline dividers on dark ground */
+    return `/* Brand Book v1.1 workshop surface: light paper ground, Google Sans Flex, squared 4px geometry */
 ${KILN_ROOT_TOKENS}
 ${SHARED_BASE_CSS}
 
@@ -401,8 +460,7 @@ ${SHARED_BASE_CSS}
   position: sticky;
   top: 0;
   z-index: var(--z-sticky-nav);
-  background: color-mix(in oklab, var(--color-paper) 92%, transparent);
-  backdrop-filter: blur(10px);
+  background: var(--color-paper);
   border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 
@@ -425,7 +483,13 @@ ${SHARED_BASE_CSS}
 }
 
 .brand-lockup h1 {
-  font-size: var(--text-title);
+  font-size: var(--text-h1);
+}
+
+@media (min-width: 1024px) {
+  .brand-lockup h1 {
+    font-size: var(--text-h1-desktop);
+  }
 }
 
 .session-meta {
@@ -442,7 +506,7 @@ ${SHARED_BASE_CSS}
   align-items: center;
   gap: var(--space-2xs);
   padding: var(--space-3xs) var(--space-xs);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-card);
   border: var(--rule-hair) solid var(--color-rule);
   color: var(--color-ink-2);
   font-size: var(--text-xs);
@@ -478,13 +542,14 @@ ${SHARED_BASE_CSS}
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 var(--space-sm);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-card);
   border: var(--rule-hair) solid var(--color-rule);
   background: transparent;
   color: var(--color-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 
@@ -685,20 +750,20 @@ ${SHARED_BASE_CSS}
 
 .svg-label {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 14px;
   fill: var(--color-muted);
 }
 
 .svg-label--strong {
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   fill: var(--color-ink);
 }
 
 .svg-label--marker {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   fill: var(--color-accent-ink);
 }
@@ -733,16 +798,18 @@ ${SHARED_BASE_CSS}
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  padding: var(--space-2xs) var(--space-sm);
-  border-radius: var(--radius-pill);
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-card);
   border: var(--rule-hair) solid var(--color-rule);
   background: var(--color-paper);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--color-ink-2);
 }
 
 .rival-pill button {
-  min-height: 24px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 var(--space-2xs);
   border: 0;
   color: var(--color-muted);
@@ -873,16 +940,18 @@ ${SHARED_BASE_CSS}
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  padding: var(--space-2xs) var(--space-sm);
-  border-radius: var(--radius-pill);
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-card);
   border: var(--rule-hair) solid var(--color-error);
   background: var(--color-error-surface);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--color-ink);
 }
 
 .cut-chip button {
-  min-height: 22px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 var(--space-2xs);
   border: 0;
 }
@@ -983,9 +1052,8 @@ ${SHARED_BASE_CSS}
   right: 0;
   bottom: 0;
   z-index: var(--z-sticky);
-  background: color-mix(in oklab, var(--color-paper-2) 96%, transparent);
+  background: var(--color-paper-2);
   color: var(--color-ink);
-  backdrop-filter: blur(10px);
   border-top: var(--rule-hair) solid var(--color-rule);
 }
 
@@ -1020,7 +1088,7 @@ ${SHARED_BASE_CSS}
 }
 
 .narrator-line {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--color-ink);
   line-height: 1.45;
   max-width: 70ch;
@@ -1037,8 +1105,8 @@ ${SHARED_BASE_CSS}
   width: auto;
   min-width: 8.5rem;
   max-width: 16rem;
-  min-height: 36px;
-  font-size: var(--text-xs);
+  min-height: 44px;
+  font-size: var(--text-sm);
   padding: var(--space-2xs) var(--space-xs);
 }
 
@@ -1094,58 +1162,26 @@ ${SHARED_BASE_CSS}
   display: inline-flex;
   align-items: center;
   padding: var(--space-3xs) var(--space-xs);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-card);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  font-family: var(--font-outlier);
-  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
 .guide-banner__text {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--color-ink);
 }
 
-/* Ember Beacon Button / Control Highlight */
+/* Active-step cue: a calm 2px outline, no glow or pulse */
 [data-cue="active"] {
-  position: relative;
-  border-color: var(--color-focus);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-focus) 50%, transparent);
-}
-
-[data-cue="active"]::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: inherit;
-  border: 2px solid var(--color-focus);
-  pointer-events: none;
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-cue="active"]::after {
-    animation: ember-beacon 2.2s var(--ease-out) 3;
-  }
-}
-
-@keyframes ember-beacon {
-  0% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-  75% {
-    opacity: 0;
-    transform: scale(1.06, 1.2);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.06, 1.2);
-  }
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 .spatial-frame[data-cue="active"] #svg1-self-node circle,
@@ -1174,7 +1210,7 @@ dialog::backdrop {
   border-radius: var(--radius-card);
   background: var(--color-paper-2);
   color: var(--color-ink);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   overflow: hidden;
   transition-property: opacity, transform, display, overlay;
   transition-duration: 240ms;
@@ -1207,7 +1243,7 @@ dialog::backdrop {
 }
 
 .intro-dialog::backdrop {
-  background-color: oklch(8% 0.01 40 / 0);
+  background-color: rgb(26 34 28 / 0);
   transition-property: background-color, display, overlay;
   transition-duration: 240ms;
   transition-timing-function: var(--ease-out);
@@ -1215,10 +1251,9 @@ dialog::backdrop {
 }
 
 .intro-dialog[open]:where(:not([data-closing]))::backdrop {
-  background-color: oklch(8% 0.01 40 / 0.72);
-  backdrop-filter: blur(4px);
+  background-color: var(--color-backdrop);
   @starting-style {
-    background-color: oklch(8% 0.01 40 / 0);
+    background-color: rgb(26 34 28 / 0);
   }
 }
 
@@ -1286,7 +1321,7 @@ dialog::backdrop {
 }
 
 .intro-card p {
-  font-size: var(--text-xs);
+  font-size: var(--text-base);
   color: var(--color-ink-2);
   line-height: 1.45;
 }
@@ -1328,7 +1363,7 @@ dialog::backdrop {
   border: var(--rule-hair) solid var(--color-field-border);
   background: var(--color-paper-2);
   color: var(--color-ink);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
   transition-duration: 220ms;
@@ -1407,12 +1442,12 @@ dialog::backdrop {
 }
 
 .toast-item__title {
-  font-family: var(--font-outlier);
-  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
   font-weight: 500;
   color: var(--color-focus);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
 }
 
 .toast-item[data-kind="ok"] .toast-item__title {
@@ -1437,8 +1472,8 @@ dialog::backdrop {
 }
 
 .toast-close {
-  min-height: 36px;
-  min-width: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0;
   border-color: var(--color-rule);
   flex-shrink: 0;
@@ -1486,7 +1521,7 @@ html {
   }
 
   .brand-lockup h1 {
-    font-size: 1.05rem;
+    font-size: var(--text-h1);
   }
 
   .session-meta .mono {
@@ -1545,7 +1580,7 @@ html {
 
   .guide-banner__text {
     grid-area: text;
-    font-size: var(--text-xs);
+    font-size: var(--text-base);
   }
 
   .guide-banner #btn-guide-focus {
@@ -1561,11 +1596,8 @@ html {
   }
 
   .narrator-line {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-size: var(--text-xs);
+    font-size: var(--text-base);
+    overflow: visible;
   }
 
   .narrator-controls {
@@ -1582,12 +1614,12 @@ html {
   }
 
   .intro-dialog__head h2 {
-    font-size: 1.2rem;
+    font-size: var(--text-h2);
   }
 
   .intro-dialog .stage-lead {
-    font-size: var(--text-xs);
-    line-height: 1.35;
+    font-size: var(--text-base);
+    line-height: 1.45;
   }
 
   .intro-dialog__head,
@@ -1653,7 +1685,7 @@ html {
 
   .brand-lockup h1 {
     width: 100%;
-    font-size: 1.05rem;
+    font-size: var(--text-h1);
   }
 
   .brand-lockup .session-meta {
@@ -1682,9 +1714,7 @@ html {
 `;
 }
 export function pitchCss() {
-    return `/* Hallmark · shape: Manifesto · genre: atmospheric · theme: kiln (1/3, ember) · posture: full-palette · hero: Stage · nav: inline-anchors · footer: colophon · signature: reverse-walk 2D off-axis map and British narrator pitch · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H5 E5 S5 R4 V5 · weakest: R, balanced map stage against concise four-beat narrative */
-/* Hallmark · dismissed 58 · the pitch hero headline renders the user's verbatim onlyness statement which can exceed seven words */
+    return `/* Brand Book pitch surface: reverse-walk 2D off-axis map and British narrator */
 ${KILN_ROOT_TOKENS}
 ${SHARED_BASE_CSS}
 
@@ -1692,8 +1722,7 @@ ${SHARED_BASE_CSS}
   position: sticky;
   top: 0;
   z-index: var(--z-sticky-nav);
-  background: color-mix(in oklab, var(--color-paper) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--color-paper);
   border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 
@@ -1754,8 +1783,14 @@ ${SHARED_BASE_CSS}
 }
 
 .pitch-hero h1 {
-  font-size: var(--text-display);
+  font-size: var(--text-h1);
   max-width: 18ch;
+}
+
+@media (min-width: 1024px) {
+  .pitch-hero h1 {
+    font-size: var(--text-h1-desktop);
+  }
 }
 
 .pitch-hero__lead {
@@ -1775,9 +1810,10 @@ ${SHARED_BASE_CSS}
   width: 100%;
   background: var(--color-paper-2);
   color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-card);
   padding: var(--space-md);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
 }
 
 .pitch-voice-wrap {
@@ -1793,20 +1829,20 @@ ${SHARED_BASE_CSS}
 
 .svg-label {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 14px;
   fill: var(--color-muted);
 }
 
 .svg-label--strong {
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   fill: var(--color-ink);
 }
 
 .svg-label--marker {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   fill: var(--color-accent-ink);
 }
@@ -1831,7 +1867,7 @@ ${SHARED_BASE_CSS}
 }
 
 .beat-num {
-  font-size: var(--text-display-s);
+  font-size: var(--text-h1);
   font-variant-numeric: lining-nums tabular-nums;
   color: var(--color-ink-2);
 }
@@ -1913,7 +1949,7 @@ ${SHARED_BASE_CSS}
 }
 
 .landing-band h2 {
-  font-size: var(--text-display-s);
+  font-size: var(--text-h2);
   max-width: 24ch;
 }
 
@@ -1942,8 +1978,7 @@ ${SHARED_BASE_CSS}
 `;
 }
 export function chillCss() {
-    return `/* Hallmark · shape: Letter · genre: atmospheric · theme: kiln (1/3, ember) · posture: full-palette · hero: Settled · nav: none · footer: none · signature: calm pause room with British narrator invitation to stop · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · cut: removed progress bars, timers, and extra links so the room gives unambiguous permission to stop */
+    return `/* Brand Book pause room: permission to stop, British narrator */
 ${KILN_ROOT_TOKENS}
 ${SHARED_BASE_CSS}
 
@@ -1965,8 +2000,14 @@ ${SHARED_BASE_CSS}
 }
 
 .chill-room h1 {
-  font-size: var(--text-display-s);
+  font-size: var(--text-h1);
   margin-bottom: var(--space-md);
+}
+
+@media (min-width: 1024px) {
+  .chill-room h1 {
+    font-size: var(--text-h1-desktop);
+  }
 }
 
 .chill-lead {
