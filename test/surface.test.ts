@@ -116,6 +116,11 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("overflow: hidden");
     expect(html).toContain("scrollbar-width: none");
     expect(html).toContain("scrollCurrentStepChip");
+    expect(html).toContain("flex-wrap: nowrap");
+    expect(html).toContain(".spatial-svg .svg-label");
+    expect(html).toContain("font-size: 22px");
+    expect(html).toContain("Worked specimen map for");
+    expect(html).toContain("viewBox=\"0 0 460 248\"");
   });
 
   it("uses authenticated token paths and EventSource in live mode", () => {
@@ -152,6 +157,9 @@ describe("narrated spatial surface templates", () => {
     expect(longHtml).toContain("dealership negotiation");
     expect(longHtml).not.toContain("instead of deal</text>");
     expect(longHtml).toContain("<tspan");
+    expect(html).toContain(".map-panel");
+    expect(html).toContain("margin: 0");
+    expect(html).toContain("font-size: 18px");
     expect(html).toContain("btn-narrate-pitch");
     expect(html).toContain('<link rel="icon"');
     expect(html).not.toContain("Keep restating");

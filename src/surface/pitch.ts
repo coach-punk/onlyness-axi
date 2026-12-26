@@ -52,9 +52,9 @@ function svgWrappedText(
   anchor?: "end",
 ): string {
   const lines = wrapSvgLines(text, maxChars);
-  const startY = lines.length > 1 ? Math.max(14, y - (lines.length - 1) * 7) : y;
+  const startY = lines.length > 1 ? Math.max(16, y - (lines.length - 1) * 8) : y;
   const tspans = lines
-    .map((line, i) => `<tspan x="${x}" dy="${i === 0 ? 0 : 14}">${escapeHtml(line)}</tspan>`)
+    .map((line, i) => `<tspan x="${x}" dy="${i === 0 ? 0 : 16}">${escapeHtml(line)}</tspan>`)
     .join("");
   const anchorAttr = anchor ? ` text-anchor="${anchor}"` : "";
   return `<text x="${x}" y="${startY}"${anchorAttr} class="${className}">${tspans}</text>`;
@@ -107,9 +107,9 @@ function renderPitchMapSvg(session: Session): string {
   <line x1="${padL}" y1="${Math.round((topY + floorY) / 2)}" x2="${width - padR}" y2="${Math.round((topY + floorY) / 2)}" stroke="var(--color-rule)" stroke-width="1" />
   <line x1="${padL}" y1="${floorY}" x2="${width - padR}" y2="${floorY}" stroke="var(--color-field-border)" stroke-width="2" />
 
-  ${svgWrappedText(`Off-axis territory: ${offLabel}`, padL, 32, 48, "svg-label--strong")}
-  ${svgWrappedText(leftPole, padL, 330, 22, "svg-label")}
-  ${svgWrappedText(rightPole, width - padR, 330, 22, "svg-label", "end")}
+  ${svgWrappedText(`Off-axis territory: ${offLabel}`, padL, 32, 36, "svg-label--strong")}
+  ${svgWrappedText(leftPole, padL, 330, 18, "svg-label")}
+  ${svgWrappedText(rightPole, width - padR, 330, 18, "svg-label", "end")}
 
   ${rivalNodes}
 

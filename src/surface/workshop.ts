@@ -43,9 +43,9 @@ function svgWrappedText(
   anchor?: "end",
 ): string {
   const lines = wrapSvgLines(text, maxChars);
-  const startY = lines.length > 1 ? Math.max(14, y - (lines.length - 1) * 7) : y;
+  const startY = lines.length > 1 ? Math.max(16, y - (lines.length - 1) * 8) : y;
   const tspans = lines
-    .map((line, i) => `<tspan x="${x}" dy="${i === 0 ? 0 : 14}">${escapeHtml(line)}</tspan>`)
+    .map((line, i) => `<tspan x="${x}" dy="${i === 0 ? 0 : 16}">${escapeHtml(line)}</tspan>`)
     .join("");
   const idAttr = id ? ` id="${id}"` : "";
   const anchorAttr = anchor ? ` text-anchor="${anchor}"` : "";
@@ -143,20 +143,21 @@ function renderWorkedExampleSvg(ex: WorkedExample): string {
   const py = toY(ex.offAxisY);
 
   const rivalDots = ex.rivals
-    .map((r) => {
+    .map((r, idx) => {
       const rx = toX(r.x);
+      const labelY = idx % 2 === 0 ? floorY - 12 : floorY + 20;
       return `<circle cx="${rx}" cy="${floorY}" r="5" fill="var(--color-paper-3)" stroke="var(--color-muted)" stroke-width="1.5" />
-      <text x="${rx}" y="${floorY + 18}" text-anchor="middle" class="svg-label">${escapeHtml(r.label)}</text>`;
+      <text x="${rx}" y="${labelY}" text-anchor="middle" class="svg-label">${escapeHtml(r.label)}</text>`;
     })
     .join("\n");
 
-  return `<svg class="spatial-svg" viewBox="0 0 460 226" role="img" aria-label="Worked specimen map for ${escapeHtml(ex.name)}">
+  return `<svg class="spatial-svg" viewBox="0 0 460 248" role="img" aria-label="Worked specimen map for ${escapeHtml(ex.name)}">
     <title>${escapeHtml(ex.name)} positioning specimen</title>
     <line x1="${padL}" y1="${topY}" x2="${padL}" y2="${floorY}" stroke="var(--color-rule)" stroke-width="1" />
     <line x1="${padL}" y1="${floorY}" x2="${width - padR}" y2="${floorY}" stroke="var(--color-field-border)" stroke-width="2" />
-    <text x="${padL}" y="22" class="svg-label--strong">${escapeHtml(ex.offAxisLabel)}</text>
-    <text x="${padL}" y="216" class="svg-label">${escapeHtml(ex.axisLeft)}</text>
-    <text x="${width - padR}" y="216" text-anchor="end" class="svg-label">${escapeHtml(ex.axisRight)}</text>
+    ${svgWrappedText(ex.offAxisLabel, padL, 22, 28, "svg-label--strong")}
+    ${svgWrappedText(ex.axisLeft, padL, 232, 16, "svg-label")}
+    ${svgWrappedText(ex.axisRight, width - padR, 232, 16, "svg-label", undefined, "end")}
     ${rivalDots}
     <circle cx="${fx}" cy="${floorY}" r="5" fill="var(--color-paper)" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="3 2" />
     <path d="M ${fx} ${floorY} Q ${Math.round((fx + px) / 2)} ${Math.round((floorY + py) / 2 - 14)} ${px} ${py}" fill="none" stroke="var(--color-accent)" stroke-width="2" />
@@ -409,11 +410,11 @@ ${workshopCss()}
         </div>
 
         <div class="spatial-frame">
-          <svg id="svg-axis-1d" class="spatial-svg" viewBox="0 0 600 180" role="img" aria-label="Interactive 1D Axis of Better positioning line">
+          <svg id="svg-axis-1d" class="spatial-svg" viewBox="0 0 600 200" role="img" aria-label="Interactive 1D Axis of Better positioning line">
             <title>Axis of Better 1D positioning line</title>
             <line x1="48" y1="92" x2="552" y2="92" stroke="var(--color-field-border)" stroke-width="2" />
-            ${svgWrappedText(axis.leftPole || "Bad pole", 48, 148, 24, "svg-label", "svg1-left-label")}
-            ${svgWrappedText(axis.rightPole || "Better pole", 552, 148, 24, "svg-label", "svg1-right-label", "end")}
+            ${svgWrappedText(axis.leftPole || "Bad pole", 48, 156, 18, "svg-label", "svg1-left-label")}
+            ${svgWrappedText(axis.rightPole || "Better pole", 552, 156, 18, "svg-label", "svg1-right-label", "end")}
             <g id="svg1-rivals-layer"></g>
             <g id="svg1-self-node" class="drag-node" tabindex="0" role="slider" aria-label="Your position on the Axis of Better" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${axisSelfX}">
               <circle cx="380" cy="92" r="16" fill="var(--color-accent)" />
@@ -454,14 +455,14 @@ ${workshopCss()}
         </div>
 
         <div class="spatial-frame" id="off-axis-frame">
-          <svg id="svg-off-axis-2d" class="spatial-svg" viewBox="0 0 600 320" role="img" aria-label="Interactive 2D spatial map for stepping off the Axis of Better">
+          <svg id="svg-off-axis-2d" class="spatial-svg" viewBox="0 0 600 348" role="img" aria-label="Interactive 2D spatial map for stepping off the Axis of Better">
             <title>2D Off-Axis Spatial Leap</title>
-            <line x1="56" y1="36" x2="56" y2="262" stroke="var(--color-rule)" stroke-width="1" />
-            <line x1="56" y1="149" x2="552" y2="149" stroke="var(--color-rule)" stroke-width="1" />
+            <line x1="56" y1="48" x2="56" y2="262" stroke="var(--color-rule)" stroke-width="1" />
+            <line x1="56" y1="155" x2="552" y2="155" stroke="var(--color-rule)" stroke-width="1" />
             <line x1="56" y1="262" x2="552" y2="262" stroke="var(--color-field-border)" stroke-width="2" />
-            ${svgWrappedText(off.axisLabel || "Uncontested dimension", 56, 24, 64, "svg-label--strong", "svg2-y-label")}
-            ${svgWrappedText(axis.leftPole || "Bad pole", 56, 294, 24, "svg-label", "svg2-left-label")}
-            ${svgWrappedText(axis.rightPole || "Better pole", 552, 294, 24, "svg-label", "svg2-right-label", "end")}
+            ${svgWrappedText(off.axisLabel || "Uncontested dimension", 56, 28, 34, "svg-label--strong", "svg2-y-label")}
+            ${svgWrappedText(axis.leftPole || "Bad pole", 56, 318, 18, "svg-label", "svg2-left-label")}
+            ${svgWrappedText(axis.rightPole || "Better pole", 552, 318, 18, "svg-label", "svg2-right-label", "end")}
             <g id="svg2-rivals-layer"></g>
             <circle id="svg2-floor-ghost" cx="380" cy="262" r="6" fill="var(--color-paper)" stroke="var(--color-muted)" stroke-width="2" stroke-dasharray="3 2" />
             <path id="svg2-leap-path" d="M 380 262 Q 380 180 380 120" fill="none" stroke="var(--color-accent)" stroke-width="2.5" />
@@ -810,13 +811,13 @@ ${narratorClientScript()}
     var baseY = Number(node.getAttribute("data-base-y") || node.getAttribute("y") || "0");
     if (!node.getAttribute("data-base-y")) node.setAttribute("data-base-y", String(baseY));
     var lines = wrapSvgLines(text, maxChars, 3);
-    var startY = lines.length > 1 ? Math.max(14, baseY - (lines.length - 1) * 7) : baseY;
+    var startY = lines.length > 1 ? Math.max(16, baseY - (lines.length - 1) * 8) : baseY;
     node.setAttribute("y", String(startY));
     while (node.firstChild) node.removeChild(node.firstChild);
     for (var li = 0; li < lines.length; li++) {
       var tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
       tspan.setAttribute("x", x);
-      tspan.setAttribute("dy", li === 0 ? "0" : "14");
+      tspan.setAttribute("dy", li === 0 ? "0" : "16");
       tspan.textContent = lines[li];
       node.appendChild(tspan);
     }
@@ -1941,8 +1942,8 @@ ${narratorClientScript()}
     if (!svg) return;
     var leftL = el("svg1-left-label");
     var rightL = el("svg1-right-label");
-    setSvgWrappedLabel(leftL, val("axis-left-pole") || "Bad pole", 24);
-    setSvgWrappedLabel(rightL, val("axis-right-pole") || "Better pole", 24);
+    setSvgWrappedLabel(leftL, val("axis-left-pole") || "Bad pole", 18);
+    setSvgWrappedLabel(rightL, val("axis-right-pole") || "Better pole", 18);
 
     var padL = 48, spanW = 504, y = 92;
     var sx = Math.round(padL + (axisSelfX / 100) * spanW);
@@ -2032,11 +2033,11 @@ ${narratorClientScript()}
     var leftL = el("svg2-left-label");
     var rightL = el("svg2-right-label");
     var yL = el("svg2-y-label");
-    setSvgWrappedLabel(leftL, val("axis-left-pole") || "Bad pole", 24);
-    setSvgWrappedLabel(rightL, val("axis-right-pole") || "Better pole", 24);
-    setSvgWrappedLabel(yL, val("off-axis-label") || "Uncontested dimension", 64);
+    setSvgWrappedLabel(leftL, val("axis-left-pole") || "Bad pole", 18);
+    setSvgWrappedLabel(rightL, val("axis-right-pole") || "Better pole", 18);
+    setSvgWrappedLabel(yL, val("off-axis-label") || "Uncontested dimension", 34);
 
-    var padL = 56, spanW = 496, floorY = 262, topY = 36, spanH = floorY - topY;
+    var padL = 56, spanW = 496, floorY = 262, topY = 48, spanH = floorY - topY;
     var toX = function (p) { return Math.round(padL + (clamp(p) / 100) * spanW); };
     var toY = function (p) { return Math.round(floorY - (clamp(p) / 100) * spanH); };
 
@@ -2173,7 +2174,7 @@ ${narratorClientScript()}
         svg.setPointerCapture(evt.pointerId);
         var pt = svgPt(svg, evt);
         offSelfX = clamp(((pt.x - 56) / 496) * 100);
-        offSelfY = clamp(((262 - pt.y) / 226) * 100);
+        offSelfY = clamp(((262 - pt.y) / 214) * 100);
         dirtyFields["off-coords"] = true;
         renderOffAxis2D();
       }
@@ -2183,7 +2184,7 @@ ${narratorClientScript()}
       if (!dragging) return;
       var pt = svgPt(svg, evt);
       offSelfX = clamp(((pt.x - 56) / 496) * 100);
-      offSelfY = clamp(((262 - pt.y) / 226) * 100);
+      offSelfY = clamp(((262 - pt.y) / 214) * 100);
       dirtyFields["off-coords"] = true;
       renderOffAxis2D();
     });

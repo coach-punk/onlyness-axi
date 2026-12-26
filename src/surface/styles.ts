@@ -763,6 +763,30 @@ ${SHARED_BASE_CSS}
   max-width: 18rem;
 }
 
+@media (max-width: 720px) {
+  .rival-add {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rival-add input {
+    max-width: none;
+    width: 100%;
+  }
+
+  .spatial-svg .svg-label {
+    font-size: 22px;
+  }
+
+  .spatial-svg .svg-label--strong {
+    font-size: 24px;
+  }
+
+  .spatial-svg .svg-label--marker {
+    font-size: 14px;
+  }
+}
+
 /* Onlyness Formula & Live Lint */
 .formula-preview {
   font-family: var(--font-display);
@@ -1516,6 +1540,34 @@ html {
     display: none;
   }
 
+  .intro-dialog__head {
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+  }
+
+  .intro-dialog__body {
+    gap: var(--space-sm);
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+  }
+
+  .intro-card {
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .intro-dialog__actions {
+    flex-wrap: nowrap;
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+  }
+
+  .intro-dialog__actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: var(--space-sm);
+    padding-right: var(--space-sm);
+  }
+
   .toast-item[popover] {
     inset: auto var(--space-sm) calc(var(--narrator-offset, 5.5rem) + var(--toast-offset, 0px) + 3.25rem) auto;
     width: min(22rem, calc(100vw - 1.25rem));
@@ -1582,6 +1634,18 @@ ${SHARED_BASE_CSS}
     grid-template-columns: minmax(0, 1fr);
     min-height: auto;
   }
+
+  .map-panel .svg-label {
+    font-size: 18px;
+  }
+
+  .map-panel .svg-label--strong {
+    font-size: 20px;
+  }
+
+  .map-panel .svg-label--marker {
+    font-size: 14px;
+  }
 }
 
 .pitch-hero h1 {
@@ -1602,6 +1666,8 @@ ${SHARED_BASE_CSS}
 }
 
 .map-panel {
+  margin: 0;
+  width: 100%;
   background: var(--color-paper-2);
   color: var(--color-ink);
   border-radius: var(--radius-card);
