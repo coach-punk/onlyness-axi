@@ -1,7 +1,7 @@
 import type { CommandModule } from "../cli/router.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { stopViewServer } from "../server/runtime.js";
-import { saveSession } from "../session/store.js";
+import { updateSession } from "../session/store.js";
 import { requireSession, root, writeWorkshopFile } from "./session-io.js";
 
 export const endCommand: CommandModule = {
@@ -21,8 +21,10 @@ export const endCommand: CommandModule = {
 
     stopViewServer(rootDir, session.id);
 
-    session = { ...session, status: "ended" };
-    saveSession(rootDir, session);
+    session = updateSession(rootDir, session.id, (current) => ({
+      ...current,
+      status: "ended",
+    }));
     writeWorkshopFile(session, rootDir);
 
     print(

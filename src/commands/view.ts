@@ -5,6 +5,8 @@ import { startServer } from "../server/http.js";
 import {
   clearServerInfo,
   ensureViewServer,
+  isServerHealthy,
+  readServerInfo,
   serverPitchUrl,
   serverUrl,
   writeServerInfo,
@@ -88,6 +90,33 @@ export const viewCommand: CommandModule = {
     }
 
     const rootDir = root();
+    const existing = readServerInfo(rootDir, session.id);
+    if (existing && (await isServerHealthy(existing))) {
+      if (isDaemon) return 0;
+      const url = serverUrl(existing);
+      const pitchUrl = serverPitchUrl(existing);
+      if (!parsed.flags["no-open"]) {
+        openInBrowser(url);
+      }
+      print(
+        emitKV([
+          ["session", session.id],
+          ["status", session.status],
+          ["step", session.step],
+          ["mode", "live-http"],
+          ["port", existing.port],
+          ["url", url],
+          ["pitchUrl", pitchUrl],
+        ]),
+      );
+      print(
+        emitBlock("next", [
+          `1. Open ${url} in your browser`,
+          `2. onlyness-axi status ${session.id}`,
+        ]),
+      );
+      return 0;
+    }
 
     if (isBg) {
       const info = await ensureViewServer(rootDir, session.id, {

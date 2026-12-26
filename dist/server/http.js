@@ -1,11 +1,11 @@
 import { createServer } from "node:http";
-import { existsSync, readFileSync, watch, writeFileSync } from "node:fs";
+import { watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pauseSession } from "../commands/chill.js";
 import { resumeSession } from "../commands/resume.js";
 import { writeWorkshopFile } from "../commands/session-io.js";
 import { advanceSession, applyHumanSubmit, canAdvance, defaultRivalSwap, emptyTruthmode, REVISABLE_STEPS, reviseStep, } from "../session/steps.js";
-import { loadSession, saveSession, sessionDir } from "../session/store.js";
+import { loadSession, sessionDir, updateSession } from "../session/store.js";
 import { renderChill } from "../surface/chill.js";
 import { renderPitch } from "../surface/pitch.js";
 import { renderWorkshop } from "../surface/workshop.js";
@@ -32,6 +32,22 @@ function sendText(res, status, body, contentType) {
         "content-length": Buffer.byteLength(body),
     });
     res.end(body);
+}
+class RequestError extends Error {
+    status;
+    extra;
+    constructor(status, message, extra) {
+        super(message);
+        this.status = status;
+        this.extra = extra;
+    }
+}
+function requireActive(session, resumeHint) {
+    if (session.status === "active")
+        return;
+    throw new RequestError(409, resumeHint
+        ? `session ${session.status} — resume or start a new session`
+        : `session ${session.status}`);
 }
 function parseJsonBody(raw) {
     if (!raw.trim())
@@ -161,19 +177,15 @@ export async function startServer(opts) {
                     return;
                 }
                 const pitchPath = join(dir, "pitch.html");
-                if (!existsSync(pitchPath)) {
-                    const session = loadSession(rootDir, sessionId);
-                    if (canAdvance({ ...session, step: "pitch" }).ok ||
-                        session.step === "done") {
-                        const generated = renderPitch(session);
-                        writeFileSync(pitchPath, generated, "utf8");
-                        sendText(res, 200, generated, "text/html; charset=utf-8");
-                        return;
-                    }
-                    sendText(res, 404, "pitch.html not found", "text/plain; charset=utf-8");
+                const session = loadSession(rootDir, sessionId);
+                if (canAdvance({ ...session, step: "pitch" }).ok ||
+                    session.step === "done") {
+                    const generated = renderPitch(session);
+                    writeFileSync(pitchPath, generated, "utf8");
+                    sendText(res, 200, generated, "text/html; charset=utf-8");
                     return;
                 }
-                sendText(res, 200, readFileSync(pitchPath, "utf8"), "text/html; charset=utf-8");
+                sendText(res, 404, "pitch.html not found", "text/plain; charset=utf-8");
                 return;
             }
             // API authorization
@@ -252,17 +264,11 @@ export async function startServer(opts) {
             }
             // POST /api/:token/submit
             if (method === "POST" && effectivePath === "/api/submit") {
-                let session = loadSession(rootDir, sessionId);
-                if (session.status !== "active") {
-                    sendJson(res, 409, {
-                        error: `session ${session.status} — resume or start a new session`,
-                    });
-                    return;
-                }
                 const body = parseJsonBody(await readBody(req));
-                session = applyHumanSubmit(session, body);
-                session = ensureTruthmodeRubric(session).session;
-                saveSession(rootDir, session);
+                const session = updateSession(rootDir, sessionId, (current) => {
+                    requireActive(current, true);
+                    return ensureTruthmodeRubric(applyHumanSubmit(current, body)).session;
+                });
                 writeWorkshopFile(session, rootDir);
                 sendJson(res, 200, {
                     ok: true,
@@ -274,25 +280,25 @@ export async function startServer(opts) {
             }
             // POST /api/:token/truthmode-check
             if (method === "POST" && effectivePath === "/api/truthmode-check") {
-                let session = loadSession(rootDir, sessionId);
-                if (session.status !== "active") {
-                    sendJson(res, 409, { error: `session ${session.status}` });
-                    return;
-                }
-                if (!session.statement.trim()) {
-                    sendJson(res, 409, { error: "draft an onlyness statement first" });
-                    return;
-                }
-                const { verdict, checks } = runRubric(session.statement, session.arena);
-                session = {
-                    ...session,
-                    truthmode: {
-                        ...(session.truthmode ?? emptyTruthmode()),
-                        verdict,
-                        checks,
-                    },
-                };
-                saveSession(rootDir, session);
+                let verdict;
+                let checks = [];
+                const session = updateSession(rootDir, sessionId, (current) => {
+                    requireActive(current, false);
+                    if (!current.statement.trim()) {
+                        throw new RequestError(409, "draft an onlyness statement first");
+                    }
+                    const rubric = runRubric(current.statement, current.arena);
+                    verdict = rubric.verdict;
+                    checks = rubric.checks;
+                    return {
+                        ...current,
+                        truthmode: {
+                            ...(current.truthmode ?? emptyTruthmode()),
+                            verdict: rubric.verdict,
+                            checks: rubric.checks,
+                        },
+                    };
+                });
                 writeWorkshopFile(session, rootDir);
                 sendJson(res, 200, {
                     ok: true,
@@ -307,16 +313,13 @@ export async function startServer(opts) {
             // POST /api/:token/advance
             if (method === "POST" && effectivePath === "/api/advance") {
                 let session = loadSession(rootDir, sessionId);
-                if (session.status !== "active") {
-                    sendJson(res, 409, {
-                        error: `session ${session.status} — resume or start a new session`,
-                    });
-                    return;
-                }
+                requireActive(session, true);
                 const checked = ensureTruthmodeRubric(session);
                 if (checked.updated) {
-                    session = checked.session;
-                    saveSession(rootDir, session);
+                    session = updateSession(rootDir, sessionId, (current) => {
+                        requireActive(current, true);
+                        return ensureTruthmodeRubric(current).session;
+                    });
                     writeWorkshopFile(session, rootDir);
                 }
                 const gate = canAdvance(session);
@@ -325,8 +328,14 @@ export async function startServer(opts) {
                     return;
                 }
                 const fromStep = session.step;
-                session = advanceSession(session);
-                saveSession(rootDir, session);
+                session = updateSession(rootDir, sessionId, (current) => {
+                    requireActive(current, true);
+                    const nextGate = canAdvance(current);
+                    if (!nextGate.ok) {
+                        throw new RequestError(409, nextGate.reason ?? "cannot advance");
+                    }
+                    return advanceSession(current);
+                });
                 writeWorkshopFile(session, rootDir);
                 if (fromStep === "pitch" && session.step === "done") {
                     try {
@@ -346,11 +355,6 @@ export async function startServer(opts) {
             }
             // POST /api/:token/revise
             if (method === "POST" && effectivePath === "/api/revise") {
-                let session = loadSession(rootDir, sessionId);
-                if (session.status !== "active") {
-                    sendJson(res, 409, { error: `session ${session.status}` });
-                    return;
-                }
                 const body = parseJsonBody(await readBody(req));
                 const target = typeof body["step"] === "string" ? body["step"] : "";
                 if (!REVISABLE_STEPS.includes(target)) {
@@ -360,8 +364,10 @@ export async function startServer(opts) {
                     });
                     return;
                 }
-                session = reviseStep(session, target);
-                saveSession(rootDir, session);
+                const session = updateSession(rootDir, sessionId, (current) => {
+                    requireActive(current, false);
+                    return reviseStep(current, target);
+                });
                 writeWorkshopFile(session, rootDir);
                 sendJson(res, 200, {
                     ok: true,
@@ -373,20 +379,17 @@ export async function startServer(opts) {
             }
             // POST /api/:token/need-coach
             if (method === "POST" && effectivePath === "/api/need-coach") {
-                let session = loadSession(rootDir, sessionId);
-                if (session.status !== "active") {
-                    sendJson(res, 409, { error: `session ${session.status}` });
-                    return;
-                }
                 const raw = await readBody(req);
                 const body = raw.trim() ? parseJsonBody(raw) : {};
                 const reason = typeof body["reason"] === "string" && body["reason"].trim()
                     ? body["reason"].trim()
                     : "stuck";
-                session = applyHumanSubmit(session, {
-                    humanMessage: `need-coach: ${reason}`,
+                const session = updateSession(rootDir, sessionId, (current) => {
+                    requireActive(current, false);
+                    return applyHumanSubmit(current, {
+                        humanMessage: `need-coach: ${reason}`,
+                    });
                 });
-                saveSession(rootDir, session);
                 writeWorkshopFile(session, rootDir);
                 sendJson(res, 200, {
                     ok: true,
@@ -398,13 +401,10 @@ export async function startServer(opts) {
             }
             // POST /api/:token/weak-advance
             if (method === "POST" && effectivePath === "/api/weak-advance") {
-                let session = loadSession(rootDir, sessionId);
-                if (session.status !== "active") {
-                    sendJson(res, 409, { error: `session ${session.status}` });
-                    return;
-                }
-                session = applyHumanSubmit(session, { weakAdvance: true });
-                saveSession(rootDir, session);
+                const session = updateSession(rootDir, sessionId, (current) => {
+                    requireActive(current, false);
+                    return applyHumanSubmit(current, { weakAdvance: true });
+                });
                 writeWorkshopFile(session, rootDir);
                 sendJson(res, 200, {
                     ok: true,
@@ -445,6 +445,13 @@ export async function startServer(opts) {
             sendJson(res, 404, { error: "not found" });
         }
         catch (err) {
+            if (err instanceof RequestError) {
+                sendJson(res, err.status, {
+                    error: err.message,
+                    ...(err.extra ?? {}),
+                });
+                return;
+            }
             const message = err instanceof Error ? err.message : String(err);
             sendJson(res, 500, { error: message });
         }

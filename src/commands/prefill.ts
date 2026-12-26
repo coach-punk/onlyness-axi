@@ -1,7 +1,7 @@
 import type { CommandModule } from "../cli/router.js";
 import { AxiError, UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
-import { saveSession } from "../session/store.js";
+import { updateSession } from "../session/store.js";
 import type { WorkedExample } from "../session/types.js";
 import { requireSession, root, writeWorkshopFile } from "./session-io.js";
 
@@ -114,29 +114,32 @@ export const prefillCommand: CommandModule = {
       );
     }
 
-    const nextSources = [...session.contextSources];
-    if (source && source.trim() && !nextSources.includes(source.trim())) {
-      nextSources.push(source.trim());
-    }
-
     const nextExample =
-      exampleJson !== undefined
-        ? parseWorkedExample(exampleJson)
-        : session.workedExample;
-
-    session = {
-      ...session,
-      arena: {
-        industry: industry !== undefined ? industry : session.arena.industry,
-        offering: offering !== undefined ? offering : session.arena.offering,
-        audience: audience !== undefined ? audience : session.arena.audience,
-      },
-      workedExample: nextExample,
-      contextSources: nextSources,
-    };
+      exampleJson !== undefined ? parseWorkedExample(exampleJson) : undefined;
 
     const rootDir = root();
-    saveSession(rootDir, session);
+    session = updateSession(rootDir, id, (current) => {
+      if (current.status === "ended") {
+        throw new AxiError(
+          "session already ended",
+          "start a new session with onlyness-axi start",
+        );
+      }
+      const nextSources = [...current.contextSources];
+      if (source && source.trim() && !nextSources.includes(source.trim())) {
+        nextSources.push(source.trim());
+      }
+      return {
+        ...current,
+        arena: {
+          industry: industry !== undefined ? industry : current.arena.industry,
+          offering: offering !== undefined ? offering : current.arena.offering,
+          audience: audience !== undefined ? audience : current.arena.audience,
+        },
+        workedExample: nextExample ?? current.workedExample,
+        contextSources: nextSources,
+      };
+    });
     const workshopFile = writeWorkshopFile(session, rootDir);
 
     print(

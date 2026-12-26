@@ -3,7 +3,7 @@ import { AxiError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { serverPitchUrl, serverUrl } from "../server/runtime.js";
 import { advanceSession } from "../session/steps.js";
-import { saveSession } from "../session/store.js";
+import { updateSession } from "../session/store.js";
 import { generatePitch, pitchFileExists } from "./pitch.js";
 import {
   liveServerInfo,
@@ -41,11 +41,24 @@ export const advanceCommand: CommandModule = {
       );
     }
 
-    const fromStep = session.step;
-
     try {
-      session = advanceSession(session);
+      session = updateSession(rootDir, id, (current) => {
+        if (current.status === "paused") {
+          throw new AxiError(
+            "session is paused",
+            `onlyness-axi resume ${id} before advancing`,
+          );
+        }
+        if (current.status === "ended") {
+          throw new AxiError(
+            "session already ended",
+            "start a new session with onlyness-axi start",
+          );
+        }
+        return advanceSession(current);
+      });
     } catch (err) {
+      if (err instanceof AxiError) throw err;
       const message = err instanceof Error ? err.message : String(err);
       throw new AxiError(
         message,
@@ -53,11 +66,10 @@ export const advanceCommand: CommandModule = {
       );
     }
 
-    saveSession(rootDir, session);
     const workshopFile = writeWorkshopFile(session, rootDir);
 
     let pitchFile = pitchFileExists(id) ? pitchFilePath(id) : "";
-    if (fromStep === "pitch" && session.step === "done") {
+    if (session.previousStep === "pitch" && session.step === "done") {
       try {
         const res = generatePitch(id);
         pitchFile = res.path;

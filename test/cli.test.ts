@@ -415,4 +415,91 @@ describe("onlyness-axi AXI contract and Option B workflow", () => {
     expect(waited.stdout).toContain("Acknowledged the Pepsi Paradox.");
     expect(cli(["end", id], cwd).status).toBe(0);
   });
+
+  it("wait without --since reports a Continue that already landed", () => {
+    const cwd = makeTempCwd();
+    const started = cli(["start", "--entry", "blank", "--no-server", "--no-open"], cwd);
+    expect(started.status).toBe(0);
+    const id = started.stdout.match(/^session:\s*(\S+)/m)![1]!;
+
+    expect(
+      cli(["submit", id, "--json", '{"paradoxAck":true}'], cwd).status,
+    ).toBe(0);
+    expect(cli(["advance", id], cwd).status).toBe(0);
+
+    const waited = cli(["wait", id, "--wait", "1"], cwd);
+    expect(waited.status).toBe(0);
+    expect(waited.stdout).toContain("event: continue");
+    expect(waited.stdout).toContain("Moved from paradox to arena.");
+
+    const again = cli(["wait", id, "--wait", "1"], cwd);
+    expect(again.status).toBe(0);
+    expect(again.stdout).toContain("event: timeout");
+    expect(cli(["end", id], cwd).status).toBe(0);
+  });
+
+  it("wait --since does not re-report Continue after a later save", () => {
+    const cwd = makeTempCwd();
+    const started = cli(["start", "--entry", "blank", "--no-server", "--no-open"], cwd);
+    expect(started.status).toBe(0);
+    const id = started.stdout.match(/^session:\s*(\S+)/m)![1]!;
+
+    expect(
+      cli(["submit", id, "--json", '{"paradoxAck":true}'], cwd).status,
+    ).toBe(0);
+    expect(cli(["advance", id], cwd).status).toBe(0);
+    const continued = cli(["wait", id, "--since", "1", "--wait", "1"], cwd);
+    expect(continued.stdout).toContain("event: continue");
+    const version = continued.stdout.match(/^version:\s*(\d+)/m)![1]!;
+
+    expect(
+      cli(
+        ["prefill", id, "--industry", "autos", "--offering", "cars", "--audience", "buyers"],
+        cwd,
+      ).status,
+    ).toBe(0);
+
+    const waited = cli(["wait", id, "--since", version, "--wait", "1"], cwd);
+    expect(waited.status).toBe(0);
+    expect(waited.stdout).toContain("event: timeout");
+    expect(waited.stdout).not.toContain("event: continue");
+    expect(cli(["end", id], cwd).status).toBe(0);
+  });
+
+  it("wait --since reports a pause that already landed", () => {
+    const cwd = makeTempCwd();
+    const started = cli(["start", "--entry", "blank", "--no-server", "--no-open"], cwd);
+    expect(started.status).toBe(0);
+    const id = started.stdout.match(/^session:\s*(\S+)/m)![1]!;
+
+    expect(cli(["chill", id], cwd).status).toBe(0);
+    const waited = cli(["wait", id, "--since", "1", "--wait", "1"], cwd);
+    expect(waited.status).toBe(0);
+    expect(waited.stdout).toContain("event: status");
+    expect(waited.stdout).toContain("Session is now paused.");
+    expect(cli(["end", id], cwd).status).toBe(0);
+  });
+
+  it("view reuses a healthy live server instead of replacing server.json", async () => {
+    const cwd = makeTempCwd();
+    const started = cli(["start", "--entry", "blank", "--no-open"], cwd);
+    expect(started.status).toBe(0);
+    const id = started.stdout.match(/^session:\s*(\S+)/m)![1]!;
+    const serverJsonPath = join(cwd, ".onlyness", id, "server.json");
+    const before = JSON.parse(readFileSync(serverJsonPath, "utf8")) as {
+      pid: number;
+      port: number;
+    };
+
+    const viewed = cli(["view", id, "--no-open"], cwd);
+    expect(viewed.status).toBe(0);
+    expect(viewed.stdout).toContain(`port: ${before.port}`);
+    const after = JSON.parse(readFileSync(serverJsonPath, "utf8")) as {
+      pid: number;
+      port: number;
+    };
+    expect(after.pid).toBe(before.pid);
+    expect(after.port).toBe(before.port);
+    expect(cli(["end", id], cwd).status).toBe(0);
+  });
 });

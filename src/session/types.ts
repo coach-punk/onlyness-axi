@@ -84,6 +84,8 @@ export interface CoachEntry {
   role: "human" | "coach" | "system";
   job?: CoachJob;
   text: string;
+  /** Session version when this log entry was first saved. */
+  version?: number;
 }
 
 export interface TruthmodeCheck {
@@ -123,6 +125,12 @@ export interface Session {
   weakAdvance?: boolean;
   authToken: string;
   version: number;
+  /** Session version when `step` last changed. */
+  stepVersion?: number;
+  /** Step before the latest step change. */
+  previousStep?: StepId;
+  /** Session version when `status` last changed. */
+  statusVersion?: number;
   /** ISO time when coach last offered a chill break (surface shows Accept once). */
   chillOfferedAt?: string | null;
   chillReason?: string;

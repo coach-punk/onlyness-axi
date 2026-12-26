@@ -1,10 +1,12 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { CommandModule } from "../cli/router.js";
 import { UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { truncate } from "../output/truncate.js";
 import { coachJobGuidance, nextCoachJob } from "../session/coach.js";
 import { canAdvance } from "../session/steps.js";
-import { loadSession } from "../session/store.js";
+import { loadSession, sessionDir } from "../session/store.js";
 import type { CoachEntry, Session } from "../session/types.js";
 import { requireSession, root } from "./session-io.js";
 
@@ -68,6 +70,70 @@ function detectEvent(prev: Snapshot, session: Session): {
   return null;
 }
 
+function eventSince(session: Session, since: number): {
+  event: WaitEvent;
+  text: string;
+} | null {
+  if (
+    typeof session.stepVersion === "number" &&
+    session.stepVersion > since &&
+    session.previousStep &&
+    session.previousStep !== session.step
+  ) {
+    return {
+      event: "continue",
+      text: `Moved from ${session.previousStep} to ${session.step}.`,
+    };
+  }
+  if (
+    typeof session.statusVersion === "number" &&
+    session.statusVersion > since
+  ) {
+    return {
+      event: "status",
+      text: `Session is now ${session.status}.`,
+    };
+  }
+  const human = [...session.coachLog]
+    .reverse()
+    .find(
+      (entry) =>
+        entry.role === "human" && (entry.version ?? 0) > since,
+    );
+  if (human) {
+    return {
+      event: isHelp(human.text) ? "help" : "note",
+      text: human.text,
+    };
+  }
+  return null;
+}
+
+function waitCursorPath(rootDir: string, id: string): string {
+  return join(sessionDir(rootDir, id), "wait-cursor.json");
+}
+
+function readWaitCursor(rootDir: string, id: string): number | undefined {
+  const path = waitCursorPath(rootDir, id);
+  if (!existsSync(path)) return undefined;
+  try {
+    const raw = JSON.parse(readFileSync(path, "utf8")) as { version?: unknown };
+    return typeof raw.version === "number" && Number.isInteger(raw.version)
+      ? raw.version
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeWaitCursor(rootDir: string, id: string, version: number): void {
+  writeFileSync(
+    waitCursorPath(rootDir, id),
+    JSON.stringify({ version }, null, 2),
+    "utf8",
+  );
+}
+
 function parseWaitSeconds(raw: unknown): number {
   if (raw === undefined || raw === null || raw === "") return 25;
   const n = Number(raw);
@@ -127,26 +193,23 @@ export const waitCommand: CommandModule = {
     }
 
     const rootDir = root();
-    let prev = snapshotOf(initial);
-    if (since !== undefined && initial.version > since) {
-      const human = lastHuman(initial, 0);
-      prev = {
-        version: since,
-        step:
-          human && human.step !== initial.step ? human.step : initial.step,
-        status: initial.status,
-        logLen: 0,
-      };
+    const cursor = since ?? readWaitCursor(rootDir, initial.id) ?? 1;
+    let session = initial;
+    let found =
+      session.version > cursor ? eventSince(session, cursor) : null;
+
+    if (!found) {
+      const prev = snapshotOf(session);
+      const deadline = Date.now() + waitSec * 1000;
+      while (!found && Date.now() < deadline) {
+        await sleep(300);
+        session = loadSession(rootDir, initial.id);
+        found = detectEvent(prev, session);
+      }
     }
 
-    const deadline = Date.now() + waitSec * 1000;
-    let session = initial;
-    let found = detectEvent(prev, session);
-
-    while (!found && Date.now() < deadline) {
-      await sleep(300);
-      session = loadSession(rootDir, initial.id);
-      found = detectEvent(prev, session);
+    if (found) {
+      writeWaitCursor(rootDir, session.id, session.version);
     }
 
     const gate = canAdvance(session);

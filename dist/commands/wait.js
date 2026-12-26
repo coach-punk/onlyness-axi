@@ -1,9 +1,11 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { truncate } from "../output/truncate.js";
 import { coachJobGuidance, nextCoachJob } from "../session/coach.js";
 import { canAdvance } from "../session/steps.js";
-import { loadSession } from "../session/store.js";
+import { loadSession, sessionDir } from "../session/store.js";
 import { requireSession, root } from "./session-io.js";
 function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -48,6 +50,54 @@ function detectEvent(prev, session) {
         };
     }
     return null;
+}
+function eventSince(session, since) {
+    if (typeof session.stepVersion === "number" &&
+        session.stepVersion > since &&
+        session.previousStep &&
+        session.previousStep !== session.step) {
+        return {
+            event: "continue",
+            text: `Moved from ${session.previousStep} to ${session.step}.`,
+        };
+    }
+    if (typeof session.statusVersion === "number" &&
+        session.statusVersion > since) {
+        return {
+            event: "status",
+            text: `Session is now ${session.status}.`,
+        };
+    }
+    const human = [...session.coachLog]
+        .reverse()
+        .find((entry) => entry.role === "human" && (entry.version ?? 0) > since);
+    if (human) {
+        return {
+            event: isHelp(human.text) ? "help" : "note",
+            text: human.text,
+        };
+    }
+    return null;
+}
+function waitCursorPath(rootDir, id) {
+    return join(sessionDir(rootDir, id), "wait-cursor.json");
+}
+function readWaitCursor(rootDir, id) {
+    const path = waitCursorPath(rootDir, id);
+    if (!existsSync(path))
+        return undefined;
+    try {
+        const raw = JSON.parse(readFileSync(path, "utf8"));
+        return typeof raw.version === "number" && Number.isInteger(raw.version)
+            ? raw.version
+            : undefined;
+    }
+    catch {
+        return undefined;
+    }
+}
+function writeWaitCursor(rootDir, id, version) {
+    writeFileSync(waitCursorPath(rootDir, id), JSON.stringify({ version }, null, 2), "utf8");
 }
 function parseWaitSeconds(raw) {
     if (raw === undefined || raw === null || raw === "")
@@ -101,23 +151,20 @@ export const waitCommand = {
             }
         }
         const rootDir = root();
-        let prev = snapshotOf(initial);
-        if (since !== undefined && initial.version > since) {
-            const human = lastHuman(initial, 0);
-            prev = {
-                version: since,
-                step: human && human.step !== initial.step ? human.step : initial.step,
-                status: initial.status,
-                logLen: 0,
-            };
-        }
-        const deadline = Date.now() + waitSec * 1000;
+        const cursor = since ?? readWaitCursor(rootDir, initial.id) ?? 1;
         let session = initial;
-        let found = detectEvent(prev, session);
-        while (!found && Date.now() < deadline) {
-            await sleep(300);
-            session = loadSession(rootDir, initial.id);
-            found = detectEvent(prev, session);
+        let found = session.version > cursor ? eventSince(session, cursor) : null;
+        if (!found) {
+            const prev = snapshotOf(session);
+            const deadline = Date.now() + waitSec * 1000;
+            while (!found && Date.now() < deadline) {
+                await sleep(300);
+                session = loadSession(rootDir, initial.id);
+                found = detectEvent(prev, session);
+            }
+        }
+        if (found) {
+            writeWaitCursor(rootDir, session.id, session.version);
         }
         const gate = canAdvance(session);
         const job = nextCoachJob(session.coachBudget.used);

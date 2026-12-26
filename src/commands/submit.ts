@@ -8,7 +8,7 @@ import {
   canAdvance,
   type HumanSubmitPayload,
 } from "../session/steps.js";
-import { saveSession } from "../session/store.js";
+import { updateSession } from "../session/store.js";
 import { requireSession, root, writeWorkshopFile } from "./session-io.js";
 
 export const submitCommand: CommandModule = {
@@ -91,9 +91,22 @@ export const submitCommand: CommandModule = {
     }
 
     const payload = parsedPayload as HumanSubmitPayload;
-    session = applyHumanSubmit(session, payload);
     const rootDir = root();
-    saveSession(rootDir, session);
+    session = updateSession(rootDir, id, (current) => {
+      if (current.status === "paused") {
+        throw new AxiError(
+          "session is paused",
+          `onlyness-axi resume ${id} before submitting`,
+        );
+      }
+      if (current.status === "ended") {
+        throw new AxiError(
+          "session already ended",
+          "start a new session with onlyness-axi start",
+        );
+      }
+      return applyHumanSubmit(current, payload);
+    });
     const workshopFile = writeWorkshopFile(session, rootDir);
 
     const gate = canAdvance(session);

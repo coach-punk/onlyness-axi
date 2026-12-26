@@ -14,6 +14,7 @@ import {
   listSessions,
   loadSession,
   saveSessionAtomic,
+  SessionConflictError,
   sessionDir,
 } from "../src/session/store.js";
 
@@ -73,5 +74,21 @@ describe("session store", () => {
     expect(loaded.authToken.length).toBeGreaterThan(8);
     expect(loaded.version).toBe(1);
     expect(loaded.satisfaction.statement).toBe(false);
+  });
+
+  it("rejects a stale save so a concurrent write cannot drop the newer session", () => {
+    root = mkdtempSync(join(tmpdir(), "onlyness-conflict-"));
+    const created = createSession({ entry: "blank" });
+    saveSessionAtomic(root, created);
+
+    const first = loadSession(root, created.id);
+    const stale = loadSession(root, created.id);
+    first.paradoxAck = true;
+    saveSessionAtomic(root, first);
+
+    stale.statement = "stale overwrite";
+    expect(() => saveSessionAtomic(root, stale)).toThrow(SessionConflictError);
+    expect(loadSession(root, created.id).paradoxAck).toBe(true);
+    expect(loadSession(root, created.id).statement).toBe("");
   });
 });
