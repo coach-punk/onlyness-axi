@@ -114,6 +114,8 @@ describe("narrated spatial surface templates", () => {
     expect(html).not.toContain("Workshop stage (left)");
     expect(html).toContain(".intro-dialog__body");
     expect(html).toContain("overflow: hidden");
+    expect(html).toContain("scrollbar-width: none");
+    expect(html).toContain("scrollCurrentStepChip");
   });
 
   it("uses authenticated token paths and EventSource in live mode", () => {
@@ -138,7 +140,18 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("Honest Bob claims a vending machine");
     expect(html).toContain("Rival swap test");
     expect(html).toContain("Rival resistance");
+    expect(html).toContain("Off-axis territory:");
+    expect(html).toContain("Vending theater pickup");
     expect(html).not.toContain("Jack Black bar");
+    const long = richSession();
+    long.answers.off_axis = {
+      ...(long.answers.off_axis as object),
+      axisLabel: "Self-service vending theater instead of dealership negotiation",
+    };
+    const longHtml = renderPitch(long);
+    expect(longHtml).toContain("dealership negotiation");
+    expect(longHtml).not.toContain("instead of deal</text>");
+    expect(longHtml).toContain("<tspan");
     expect(html).toContain("btn-narrate-pitch");
     expect(html).toContain('<link rel="icon"');
     expect(html).not.toContain("Keep restating");

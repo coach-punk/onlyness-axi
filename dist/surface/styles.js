@@ -466,6 +466,12 @@ ${SHARED_BASE_CSS}
   display: flex;
   gap: var(--space-xs);
   overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.step-rail ol::-webkit-scrollbar {
+  display: none;
 }
 
 .step-chip {

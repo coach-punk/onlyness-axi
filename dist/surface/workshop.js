@@ -2,6 +2,37 @@ import { STEP_ORDER } from "../session/steps.js";
 import { RUBRIC_CLIENT_RULES } from "../truthmode/rubric.js";
 import { narratorClientScript, NARRATOR_SCRIPTS } from "./narrator.js";
 import { KILN_FAVICON_HTML, KILN_FONTS_HTML, workshopCss } from "./styles.js";
+function wrapSvgLines(text, maxChars, maxLines = 3) {
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0)
+        return [""];
+    const lines = [];
+    let current = "";
+    for (const word of words) {
+        const next = current ? `${current} ${word}` : word;
+        if (!current || next.length <= maxChars) {
+            current = next;
+            continue;
+        }
+        lines.push(current);
+        current = word;
+    }
+    if (current)
+        lines.push(current);
+    if (lines.length <= maxLines)
+        return lines;
+    return [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(" ")];
+}
+function svgWrappedText(text, x, y, maxChars, className, id, anchor) {
+    const lines = wrapSvgLines(text, maxChars);
+    const startY = lines.length > 1 ? Math.max(14, y - (lines.length - 1) * 7) : y;
+    const tspans = lines
+        .map((line, i) => `<tspan x="${x}" dy="${i === 0 ? 0 : 14}">${escapeHtml(line)}</tspan>`)
+        .join("");
+    const idAttr = id ? ` id="${id}"` : "";
+    const anchorAttr = anchor ? ` text-anchor="${anchor}"` : "";
+    return `<text${idAttr} x="${x}" y="${startY}" data-base-y="${y}"${anchorAttr} class="${className}">${tspans}</text>`;
+}
 function escapeHtml(s) {
     return s
         .replace(/&/g, "&amp;")
@@ -340,8 +371,8 @@ ${workshopCss()}
           <svg id="svg-axis-1d" class="spatial-svg" viewBox="0 0 600 180" role="img" aria-label="Interactive 1D Axis of Better positioning line">
             <title>Axis of Better 1D positioning line</title>
             <line x1="48" y1="92" x2="552" y2="92" stroke="var(--color-field-border)" stroke-width="2" />
-            <text id="svg1-left-label" x="48" y="148" class="svg-label">${escapeHtml(axis.leftPole || "Bad pole")}</text>
-            <text id="svg1-right-label" x="552" y="148" text-anchor="end" class="svg-label">${escapeHtml(axis.rightPole || "Better pole")}</text>
+            ${svgWrappedText(axis.leftPole || "Bad pole", 48, 148, 24, "svg-label", "svg1-left-label")}
+            ${svgWrappedText(axis.rightPole || "Better pole", 552, 148, 24, "svg-label", "svg1-right-label", "end")}
             <g id="svg1-rivals-layer"></g>
             <g id="svg1-self-node" class="drag-node" tabindex="0" role="slider" aria-label="Your position on the Axis of Better" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${axisSelfX}">
               <circle cx="380" cy="92" r="16" fill="var(--color-accent)" />
@@ -387,9 +418,9 @@ ${workshopCss()}
             <line x1="56" y1="36" x2="56" y2="262" stroke="var(--color-rule)" stroke-width="1" />
             <line x1="56" y1="149" x2="552" y2="149" stroke="var(--color-rule)" stroke-width="1" />
             <line x1="56" y1="262" x2="552" y2="262" stroke="var(--color-field-border)" stroke-width="2" />
-            <text id="svg2-y-label" x="56" y="24" class="svg-label--strong">${escapeHtml(off.axisLabel || "Uncontested dimension")}</text>
-            <text id="svg2-left-label" x="56" y="294" class="svg-label">${escapeHtml(axis.leftPole || "Bad pole")}</text>
-            <text id="svg2-right-label" x="552" y="294" text-anchor="end" class="svg-label">${escapeHtml(axis.rightPole || "Better pole")}</text>
+            ${svgWrappedText(off.axisLabel || "Uncontested dimension", 56, 24, 64, "svg-label--strong", "svg2-y-label")}
+            ${svgWrappedText(axis.leftPole || "Bad pole", 56, 294, 24, "svg-label", "svg2-left-label")}
+            ${svgWrappedText(axis.rightPole || "Better pole", 552, 294, 24, "svg-label", "svg2-right-label", "end")}
             <g id="svg2-rivals-layer"></g>
             <circle id="svg2-floor-ghost" cx="380" cy="262" r="6" fill="var(--color-paper)" stroke="var(--color-muted)" stroke-width="2" stroke-dasharray="3 2" />
             <path id="svg2-leap-path" d="M 380 262 Q 380 180 380 120" fill="none" stroke="var(--color-accent)" stroke-width="2.5" />
@@ -710,6 +741,53 @@ ${narratorClientScript()}
   try {
     tipsEnabled = localStorage.getItem(TIPS_KEY) !== "0";
   } catch (e) { tipsEnabled = true; }
+
+  function wrapSvgLines(text, maxChars, maxLines) {
+    maxLines = maxLines || 3;
+    var words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [""];
+    var lines = [];
+    var current = "";
+    for (var i = 0; i < words.length; i++) {
+      var word = words[i];
+      var next = current ? current + " " + word : word;
+      if (!current || next.length <= maxChars) {
+        current = next;
+        continue;
+      }
+      lines.push(current);
+      current = word;
+    }
+    if (current) lines.push(current);
+    if (lines.length <= maxLines) return lines;
+    return lines.slice(0, maxLines - 1).concat([lines.slice(maxLines - 1).join(" ")]);
+  }
+
+  function setSvgWrappedLabel(node, text, maxChars) {
+    if (!node) return;
+    var x = node.getAttribute("x") || "0";
+    var baseY = Number(node.getAttribute("data-base-y") || node.getAttribute("y") || "0");
+    if (!node.getAttribute("data-base-y")) node.setAttribute("data-base-y", String(baseY));
+    var lines = wrapSvgLines(text, maxChars, 3);
+    var startY = lines.length > 1 ? Math.max(14, baseY - (lines.length - 1) * 7) : baseY;
+    node.setAttribute("y", String(startY));
+    while (node.firstChild) node.removeChild(node.firstChild);
+    for (var li = 0; li < lines.length; li++) {
+      var tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+      tspan.setAttribute("x", x);
+      tspan.setAttribute("dy", li === 0 ? "0" : "14");
+      tspan.textContent = lines[li];
+      node.appendChild(tspan);
+    }
+  }
+
+  function scrollCurrentStepChip() {
+    var chip = document.querySelector('.step-chip[aria-current="step"]');
+    if (chip && typeof chip.scrollIntoView === "function") {
+      try { chip.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }
+      catch (e) { chip.scrollIntoView(false); }
+    }
+  }
   var paradoxRevealedLocally = Boolean(state.paradoxRevealed);
   var bradTried = false;
   var lastGuideKey = "";
@@ -1822,8 +1900,8 @@ ${narratorClientScript()}
     if (!svg) return;
     var leftL = el("svg1-left-label");
     var rightL = el("svg1-right-label");
-    if (leftL) leftL.textContent = val("axis-left-pole") || "Bad pole";
-    if (rightL) rightL.textContent = val("axis-right-pole") || "Better pole";
+    setSvgWrappedLabel(leftL, val("axis-left-pole") || "Bad pole", 24);
+    setSvgWrappedLabel(rightL, val("axis-right-pole") || "Better pole", 24);
 
     var padL = 48, spanW = 504, y = 92;
     var sx = Math.round(padL + (axisSelfX / 100) * spanW);
@@ -1913,9 +1991,9 @@ ${narratorClientScript()}
     var leftL = el("svg2-left-label");
     var rightL = el("svg2-right-label");
     var yL = el("svg2-y-label");
-    if (leftL) leftL.textContent = val("axis-left-pole") || "Bad pole";
-    if (rightL) rightL.textContent = val("axis-right-pole") || "Better pole";
-    if (yL) yL.textContent = val("off-axis-label") || "Uncontested dimension";
+    setSvgWrappedLabel(leftL, val("axis-left-pole") || "Bad pole", 24);
+    setSvgWrappedLabel(rightL, val("axis-right-pole") || "Better pole", 24);
+    setSvgWrappedLabel(yL, val("off-axis-label") || "Uncontested dimension", 64);
 
     var padL = 56, spanW = 496, floorY = 262, topY = 36, spanH = floorY - topY;
     var toX = function (p) { return Math.round(padL + (clamp(p) / 100) * spanW); };
@@ -2784,6 +2862,9 @@ ${narratorClientScript()}
         else chip.removeAttribute("aria-current");
         chip.setAttribute("data-state", idx < activeIdx ? "done" : id === next.step ? "active" : "todo");
       }
+    });
+    scrollCurrentStepChip();
+    order.forEach(function (id, idx) {
       var secId = id === "off_axis" ? "sec-off-axis" : "sec-" + id;
       var sec = el(secId);
       if (sec) {
@@ -3062,6 +3143,7 @@ ${narratorClientScript()}
   syncStatementToFields(state.statement || "");
   renderAxis1D();
   renderOffAxis2D();
+  scrollCurrentStepChip();
   renderCuts();
   updateOnlynessPreview();
   updateGuideBannerOnly();

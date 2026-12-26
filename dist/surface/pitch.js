@@ -19,6 +19,36 @@ function clamp(n, lo = 0, hi = 100) {
         return 50;
     return Math.max(lo, Math.min(hi, n));
 }
+function wrapSvgLines(text, maxChars, maxLines = 3) {
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0)
+        return [""];
+    const lines = [];
+    let current = "";
+    for (const word of words) {
+        const next = current ? `${current} ${word}` : word;
+        if (!current || next.length <= maxChars) {
+            current = next;
+            continue;
+        }
+        lines.push(current);
+        current = word;
+    }
+    if (current)
+        lines.push(current);
+    if (lines.length <= maxLines)
+        return lines;
+    return [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(" ")];
+}
+function svgWrappedText(text, x, y, maxChars, className, anchor) {
+    const lines = wrapSvgLines(text, maxChars);
+    const startY = lines.length > 1 ? Math.max(14, y - (lines.length - 1) * 7) : y;
+    const tspans = lines
+        .map((line, i) => `<tspan x="${x}" dy="${i === 0 ? 0 : 14}">${escapeHtml(line)}</tspan>`)
+        .join("");
+    const anchorAttr = anchor ? ` text-anchor="${anchor}"` : "";
+    return `<text x="${x}" y="${startY}"${anchorAttr} class="${className}">${tspans}</text>`;
+}
 function renderPitchMapSvg(session) {
     const axis = (session.answers.axis ?? {});
     const off = (session.answers.off_axis ?? {});
@@ -53,16 +83,16 @@ function renderPitchMapSvg(session) {
       </g>`;
     })
         .join("\n");
-    return `<svg class="spatial-svg" viewBox="0 0 540 345" role="img" aria-labelledby="pitch-map-title pitch-map-desc">
+    return `<svg class="spatial-svg" viewBox="0 0 540 360" role="img" aria-labelledby="pitch-map-title pitch-map-desc">
   <title id="pitch-map-title">Spatial positioning map from Axis of Better to Onlyness</title>
   <desc id="pitch-map-desc">Horizontal baseline shows ${escapeHtml(leftPole)} to ${escapeHtml(rightPole)} with ${rivals.length} competitors on the axis floor, and an upward trajectory to ${escapeHtml(offLabel)}.</desc>
   <line x1="${padL}" y1="${topY}" x2="${padL}" y2="${floorY}" stroke="var(--color-rule)" stroke-width="1" />
   <line x1="${padL}" y1="${Math.round((topY + floorY) / 2)}" x2="${width - padR}" y2="${Math.round((topY + floorY) / 2)}" stroke="var(--color-rule)" stroke-width="1" />
   <line x1="${padL}" y1="${floorY}" x2="${width - padR}" y2="${floorY}" stroke="var(--color-field-border)" stroke-width="2" />
 
-  <text x="${padL}" y="32" class="svg-label--strong">Off-axis territory: ${escapeHtml(offLabel.slice(0, 44))}</text>
-  <text x="${padL}" y="330" class="svg-label">${escapeHtml(leftPole)}</text>
-  <text x="${width - padR}" y="330" text-anchor="end" class="svg-label">${escapeHtml(rightPole)}</text>
+  ${svgWrappedText(`Off-axis territory: ${offLabel}`, padL, 32, 48, "svg-label--strong")}
+  ${svgWrappedText(leftPole, padL, 330, 22, "svg-label")}
+  ${svgWrappedText(rightPole, width - padR, 330, 22, "svg-label", "end")}
 
   ${rivalNodes}
 
