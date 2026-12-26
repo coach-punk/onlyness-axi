@@ -143,11 +143,9 @@ function renderWorkedExampleSvg(ex: WorkedExample): string {
   const py = toY(ex.offAxisY);
 
   const rivalDots = ex.rivals
-    .map((r, idx) => {
+    .map((r) => {
       const rx = toX(r.x);
-      const labelY = idx % 2 === 0 ? floorY - 12 : floorY + 20;
-      return `<circle cx="${rx}" cy="${floorY}" r="5" fill="var(--color-paper-3)" stroke="var(--color-muted)" stroke-width="1.5" />
-      <text x="${rx}" y="${labelY}" text-anchor="middle" class="svg-label">${escapeHtml(r.label)}</text>`;
+      return `<circle cx="${rx}" cy="${floorY}" r="5" fill="var(--color-paper-3)" stroke="var(--color-muted)" stroke-width="1.5" />`;
     })
     .join("\n");
 
@@ -355,6 +353,7 @@ ${workshopCss()}
           <div class="spatial-frame">
             ${renderWorkedExampleSvg(session.workedExample)}
           </div>
+          <p class="field-hint specimen-rivals"><strong>On the axis:</strong> ${escapeHtml(session.workedExample.rivals.map((r) => r.label).join(" · "))}</p>
           <p class="field-hint"><strong>Stand:</strong> ${escapeHtml(session.workedExample.stand)}</p>
           <p class="field-hint"><strong>Onlyness:</strong> ${escapeHtml(session.workedExample.statement)}</p>
         </div>

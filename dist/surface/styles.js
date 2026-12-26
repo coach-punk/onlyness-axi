@@ -769,16 +769,27 @@ ${SHARED_BASE_CSS}
     width: 100%;
   }
 
-  .spatial-svg .svg-label {
+  #svg-axis-1d .svg-label,
+  #svg-off-axis-2d .svg-label {
     font-size: 22px;
   }
 
-  .spatial-svg .svg-label--strong {
+  #svg-axis-1d .svg-label--strong,
+  #svg-off-axis-2d .svg-label--strong {
     font-size: 24px;
   }
 
-  .spatial-svg .svg-label--marker {
+  #svg-axis-1d .svg-label--marker,
+  #svg-off-axis-2d .svg-label--marker {
     font-size: 14px;
+  }
+
+  svg[aria-label^="Worked specimen map"] .svg-label {
+    font-size: 16px;
+  }
+
+  svg[aria-label^="Worked specimen map"] .svg-label--strong {
+    font-size: 18px;
   }
 }
 

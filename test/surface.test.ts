@@ -117,10 +117,12 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("scrollbar-width: none");
     expect(html).toContain("scrollCurrentStepChip");
     expect(html).toContain("flex-wrap: nowrap");
-    expect(html).toContain(".spatial-svg .svg-label");
+    expect(html).toContain("#svg-axis-1d .svg-label");
     expect(html).toContain("font-size: 22px");
     expect(html).toContain("Worked specimen map for");
     expect(html).toContain("viewBox=\"0 0 460 248\"");
+    expect(html).toContain("specimen-rivals");
+    expect(html).toContain("On the axis:");
   });
 
   it("uses authenticated token paths and EventSource in live mode", () => {
