@@ -197,6 +197,8 @@ describe("narrated spatial surface templates", () => {
         const joined = scripts.join("\n");
         expect(joined).toContain('cuts.join("\\n")');
         expect(joined).toContain("/\\s+/");
+        expect(joined).toContain("setSvgWrappedLabel");
+        expect(joined).not.toContain("split(/s+/)");
       }
     }
   });

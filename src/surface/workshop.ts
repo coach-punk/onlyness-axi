@@ -785,7 +785,7 @@ ${narratorClientScript()}
 
   function wrapSvgLines(text, maxChars, maxLines) {
     maxLines = maxLines || 3;
-    var words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    var words = String(text || "").trim().split(/\\s+/).filter(Boolean);
     if (!words.length) return [""];
     var lines = [];
     var current = "";
