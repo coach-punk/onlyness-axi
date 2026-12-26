@@ -161,6 +161,21 @@ export function priorStep(step: StepId): StepId | undefined {
   return i > 0 ? STEP_ORDER[i - 1] : undefined;
 }
 
+export function legacyStepLeft(session: {
+  step: StepId;
+  coachLog: Array<{ step: StepId; role: string; text: string }>;
+}): StepId | undefined {
+  const last = session.coachLog.at(-1);
+  if (last?.role === "system" && last.text.startsWith("revised back to")) {
+    const currentIndex = STEP_ORDER.indexOf(session.step);
+    const later = [...session.coachLog]
+      .reverse()
+      .find((entry) => STEP_ORDER.indexOf(entry.step) > currentIndex);
+    return later?.step;
+  }
+  return priorStep(session.step);
+}
+
 function nonEmpty(...vals: string[]): boolean {
   return vals.every((v) => v.trim().length > 0);
 }

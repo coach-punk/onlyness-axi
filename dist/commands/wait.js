@@ -4,7 +4,7 @@ import { UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { truncate } from "../output/truncate.js";
 import { coachJobGuidance, nextCoachJob } from "../session/coach.js";
-import { canAdvance, priorStep } from "../session/steps.js";
+import { canAdvance, legacyStepLeft } from "../session/steps.js";
 import { loadSession, sessionDir } from "../session/store.js";
 import { requireSession, root } from "./session-io.js";
 function sleep(ms) {
@@ -78,15 +78,17 @@ function detectEvents(prev, session) {
 }
 function eventsSince(session, since, done) {
     const events = [];
-    const left = session.previousStep ?? priorStep(session.step);
+    const left = session.previousStep ?? legacyStepLeft(session);
     const revised = session.coachLog.at(-1)?.text.startsWith("revised back to") === true;
     const stepChanged = typeof session.stepVersion === "number"
         ? Boolean(session.previousStep) && session.previousStep !== session.step
-        : Boolean(left) && !revised;
-    if (stepChanged && left) {
+        : Boolean(left) || revised;
+    if (stepChanged) {
         events.push({
             event: "continue",
-            text: `Moved from ${left} to ${session.step}.`,
+            text: left
+                ? `Moved from ${left} to ${session.step}.`
+                : `Moved to ${session.step}.`,
             version: session.stepVersion ?? session.version,
         });
     }

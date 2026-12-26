@@ -2,7 +2,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { priorStep } from "./steps.js";
+import { legacyStepLeft } from "./steps.js";
 export class SessionConflictError extends Error {
     constructor(id, expected, actual) {
         super(`session version conflict for ${id}: expected ${expected}, found ${actual}`);
@@ -249,13 +249,13 @@ function stampSessionWrite(session, disk) {
             session.previousStep = disk.previousStep;
     }
     else {
-        const left = priorStep(session.step);
+        const left = legacyStepLeft(session);
         const revised = session.coachLog.at(-1)?.text.startsWith("revised back to") === true;
-        if (left && !revised) {
+        if (left) {
             session.previousStep = left;
             session.stepVersion = disk.version;
         }
-        else {
+        else if (!revised) {
             delete session.stepVersion;
         }
     }

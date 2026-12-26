@@ -14,7 +14,7 @@ import {
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { priorStep } from "./steps.js";
+import { legacyStepLeft } from "./steps.js";
 import type {
   CoachEntry,
   EntryKind,
@@ -293,13 +293,13 @@ function stampSessionWrite(session: Session, disk: DiskMeta | null): void {
     session.stepVersion = disk.stepVersion;
     if (disk.previousStep !== undefined) session.previousStep = disk.previousStep;
   } else {
-    const left = priorStep(session.step);
+    const left = legacyStepLeft(session);
     const revised =
       session.coachLog.at(-1)?.text.startsWith("revised back to") === true;
-    if (left && !revised) {
+    if (left) {
       session.previousStep = left;
       session.stepVersion = disk.version;
-    } else {
+    } else if (!revised) {
       delete session.stepVersion;
     }
   }
