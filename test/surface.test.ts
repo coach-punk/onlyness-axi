@@ -106,6 +106,12 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("@starting-style");
     expect(html).toContain("overscroll-behavior: contain");
     expect(html).toContain("@keyframes ember-beacon");
+    expect(html).toContain(".narrator-select");
+    expect(html).toContain("display: none");
+    expect(html).toContain("--narrator-offset");
+    expect(html).toContain("window.scrollTo(0, 0)");
+    expect(html).toContain("1. Workshop stage");
+    expect(html).not.toContain("Workshop stage (left)");
   });
 
   it("uses authenticated token paths and EventSource in live mode", () => {
@@ -128,6 +134,9 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("Honest Bob");
     expect(html).toContain("Haggling desks");
     expect(html).toContain("Honest Bob claims a vending machine");
+    expect(html).toContain("Rival swap test");
+    expect(html).toContain("Rival resistance");
+    expect(html).not.toContain("Jack Black bar");
     expect(html).toContain("btn-narrate-pitch");
     expect(html).toContain('<link rel="icon"');
     expect(html).not.toContain("Keep restating");

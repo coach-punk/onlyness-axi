@@ -1410,6 +1410,120 @@ dialog::backdrop {
     width: auto;
   }
 }
+
+.stage-shell {
+  padding-bottom: calc(var(--narrator-offset, 5.5rem) + 0.75rem);
+}
+
+html {
+  scroll-padding-top: 7.5rem;
+}
+
+@media (max-width: 720px) {
+  .stage-shell {
+    padding-bottom: calc(var(--narrator-offset, 8.5rem) + 0.75rem);
+  }
+
+  .stage-header__inner,
+  .stage-layout,
+  .step-rail,
+  .narrator-bar__inner {
+    padding-left: var(--space-sm);
+    padding-right: var(--space-sm);
+  }
+
+  .stage-header__inner {
+    gap: var(--space-xs);
+    padding-top: var(--space-xs);
+    padding-bottom: var(--space-xs);
+  }
+
+  .brand-lockup {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-xs);
+    width: 100%;
+  }
+
+  .brand-lockup h1 {
+    font-size: 1.05rem;
+  }
+
+  .session-meta .mono {
+    max-width: 7.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .guide-banner {
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .guide-banner__text {
+    font-size: var(--text-xs);
+  }
+
+  .actions-row {
+    position: sticky;
+    bottom: calc(var(--narrator-offset, 5.5rem) + var(--space-xs));
+    z-index: var(--z-raised);
+    padding: var(--space-xs) 0;
+    background: color-mix(in oklab, var(--color-paper) 92%, transparent);
+  }
+
+  .narrator-bar__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2xs);
+    padding-top: var(--space-2xs);
+    padding-bottom: var(--space-2xs);
+  }
+
+  .narrator-line {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--text-xs);
+  }
+
+  .narrator-controls {
+    flex-wrap: nowrap;
+  }
+
+  .narrator-select {
+    display: none;
+  }
+
+  .intro-dialog {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .intro-dialog__head h2 {
+    font-size: 1.35rem;
+  }
+
+  .intro-dialog__head,
+  .intro-dialog__body,
+  .intro-dialog__actions {
+    padding-left: var(--space-md);
+    padding-right: var(--space-md);
+  }
+
+  .intro-dialog__actions {
+    position: sticky;
+    bottom: 0;
+  }
+
+  .intro-flow {
+    display: none;
+  }
+
+  .toast-item[popover] {
+    inset: auto var(--space-sm) calc(var(--narrator-offset, 5.5rem) + var(--toast-offset, 0px) + 3.25rem) auto;
+    width: min(22rem, calc(100vw - 1.25rem));
+  }
+}
 `;
 }
 
@@ -1726,93 +1840,6 @@ ${SHARED_BASE_CSS}
   font-size: var(--text-sm);
   color: var(--color-muted);
   min-height: 1.5em;
-}
-
-@media (max-width: 720px) {
-  .stage-shell {
-    padding-bottom: 7.25rem;
-  }
-
-  .stage-header__inner,
-  .stage-layout,
-  .step-rail,
-  .narrator-bar__inner {
-    padding-left: var(--space-sm);
-    padding-right: var(--space-sm);
-  }
-
-  .stage-header__inner {
-    gap: var(--space-xs);
-    padding-top: var(--space-xs);
-    padding-bottom: var(--space-xs);
-  }
-
-  .brand-lockup {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-xs);
-  }
-
-  .brand-lockup h1 {
-    font-size: 1.05rem;
-  }
-
-  .session-meta .mono {
-    max-width: 7.5rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .guide-banner {
-    padding: var(--space-xs) var(--space-sm);
-  }
-
-  .guide-banner__text {
-    font-size: var(--text-xs);
-  }
-
-  .actions-row {
-    position: sticky;
-    bottom: calc(var(--narrator-offset, 5.5rem) + var(--space-xs));
-    z-index: var(--z-raised);
-    padding: var(--space-xs) 0;
-    background: color-mix(in oklab, var(--color-paper) 92%, transparent);
-  }
-
-  .narrator-bar__inner {
-    gap: var(--space-2xs);
-    padding-top: var(--space-2xs);
-    padding-bottom: var(--space-2xs);
-  }
-
-  .narrator-line {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-size: var(--text-xs);
-  }
-
-  .narrator-select {
-    display: none;
-  }
-
-  .intro-dialog {
-    width: calc(100vw - 1rem);
-    max-height: calc(100dvh - 1rem);
-  }
-
-  .intro-dialog__head,
-  .intro-dialog__body,
-  .intro-dialog__actions {
-    padding-left: var(--space-md);
-    padding-right: var(--space-md);
-  }
-
-  .toast-item[popover] {
-    inset: auto var(--space-sm) calc(var(--narrator-offset, 5.5rem) + var(--toast-offset, 0px) + 3.25rem) auto;
-    width: min(22rem, calc(100vw - 1.25rem));
-  }
 }
 `;
 }

@@ -662,7 +662,7 @@ ${workshopCss()}
     <p class="stage-lead" style="margin-bottom: 0;">Move from competing on the crowded Axis of Better to an uncontested 2D off-axis claim, stress-test it in Truthmode, and leave with a shareable pitch.</p>
     <div class="intro-grid">
       <div class="intro-card">
-        <h3>1. Workshop stage (left)</h3>
+        <h3>1. Workshop stage</h3>
         <p>Complete the active step here. Toggle charts, drag markers on the spatial map, or fill the fields. Watch for the glowing ember ring showing what to click next.</p>
       </div>
       <div class="intro-card">
@@ -670,7 +670,7 @@ ${workshopCss()}
         <p>In live mode, drafts autosave as you type. Click Continue when the step is ready. In standalone mode, Save copies a command to paste into your coach chat.</p>
       </div>
       <div class="intro-card">
-        <h3>3. Coach drawer (right)</h3>
+        <h3>3. Coach drawer</h3>
         <p>Read coach notes, track your 3 coaching turns per step, or reply directly if you want pushback or worked examples.</p>
       </div>
       <div class="intro-card">
@@ -847,9 +847,15 @@ ${narratorClientScript()}
     else setTimeout(assign, 20);
   }
 
-  function layoutToasts() {
+  function syncNarratorOffset() {
     var navBar = document.querySelector(".narrator-bar");
-    var baseOffset = navBar ? (navBar.offsetHeight + 12) : 84;
+    var height = navBar ? navBar.offsetHeight : 84;
+    document.documentElement.style.setProperty("--narrator-offset", height + "px");
+    return height;
+  }
+
+  function layoutToasts() {
+    var baseOffset = syncNarratorOffset() + 12;
     var stackOffset = 0;
     for (var i = 0; i < activeToasts.length; i++) {
       var item = activeToasts[i];
@@ -1279,6 +1285,11 @@ ${narratorClientScript()}
   function speakCue(key) {
     if (window.OnlynessNarrator && scripts[key]) {
       window.OnlynessNarrator.say(scripts[key]);
+    }
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(syncNarratorOffset);
+    } else {
+      setTimeout(syncNarratorOffset, 20);
     }
   }
 
@@ -2947,6 +2958,7 @@ ${narratorClientScript()}
       speakCue(cue);
       var headingId = next.step === "off_axis" ? "h-off-axis" : "h-" + next.step;
       var heading = el(headingId);
+      try { window.scrollTo(0, 0); } catch (e) {}
       if (heading && typeof heading.focus === "function") {
         try { heading.focus({ preventScroll: true }); } catch (e) { heading.focus(); }
       }
@@ -3104,6 +3116,9 @@ ${narratorClientScript()}
   if (cfg.live && cfg.token && state.step === "truthmode" && (!state.truthmode || !state.truthmode.verdict) && state.statement && state.statement.trim()) {
     runTruthmodeCheck(true);
   }
+
+  syncNarratorOffset();
+  window.addEventListener("resize", syncNarratorOffset);
 
   // Live SSE stream when running via 'onlyness-axi view'
   if (cfg.live && cfg.token && typeof EventSource !== "undefined") {

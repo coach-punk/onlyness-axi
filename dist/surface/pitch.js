@@ -194,7 +194,7 @@ ${pitchCss()}
             <p>${escapeHtml(statement)}</p>
           </div>
           <div class="contrast-col">
-            <p class="contrast-heading">Brad Pitt swap test</p>
+            <p class="contrast-heading">Rival swap test</p>
             <p>${escapeHtml(swapText)}</p>
           </div>
         </div>
@@ -208,7 +208,7 @@ ${pitchCss()}
             <p>${escapeHtml(stickyText)}</p>
           </div>
           <div class="proof-cell">
-            <p class="contrast-heading">Jack Black bar</p>
+            <p class="contrast-heading">Rival resistance</p>
             <p>${escapeHtml(jackBlackText)}</p>
           </div>
         </div>
