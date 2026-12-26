@@ -1,0 +1,192 @@
+import type { CommandModule } from "../cli/router.js";
+import { UsageError } from "../output/errors.js";
+import { emitBlock, emitKV, print } from "../output/toon.js";
+import { truncate } from "../output/truncate.js";
+import { coachJobGuidance, nextCoachJob } from "../session/coach.js";
+import { canAdvance } from "../session/steps.js";
+import { loadSession } from "../session/store.js";
+import type { CoachEntry, Session } from "../session/types.js";
+import { requireSession, root } from "./session-io.js";
+
+type WaitEvent = "continue" | "note" | "help" | "status" | "timeout";
+
+type Snapshot = {
+  version: number;
+  step: Session["step"];
+  status: Session["status"];
+  logLen: number;
+};
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function snapshotOf(session: Session): Snapshot {
+  return {
+    version: session.version,
+    step: session.step,
+    status: session.status,
+    logLen: session.coachLog.length,
+  };
+}
+
+function lastHuman(session: Session, from = 0): CoachEntry | undefined {
+  for (let i = session.coachLog.length - 1; i >= from; i--) {
+    const entry = session.coachLog[i];
+    if (entry?.role === "human") return entry;
+  }
+  return undefined;
+}
+
+function isHelp(text: string): boolean {
+  return /\b(help|stuck|need coach|i'?m lost)\b/i.test(text);
+}
+
+function detectEvent(prev: Snapshot, session: Session): {
+  event: WaitEvent;
+  text: string;
+} | null {
+  if (session.step !== prev.step) {
+    return {
+      event: "continue",
+      text: `Moved from ${prev.step} to ${session.step}.`,
+    };
+  }
+  if (session.status !== prev.status) {
+    return {
+      event: "status",
+      text: `Session is now ${session.status}.`,
+    };
+  }
+  const human = lastHuman(session, prev.logLen);
+  if (human) {
+    return {
+      event: isHelp(human.text) ? "help" : "note",
+      text: human.text,
+    };
+  }
+  return null;
+}
+
+function parseWaitSeconds(raw: unknown): number {
+  if (raw === undefined || raw === null || raw === "") return 25;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > 300) {
+    throw new UsageError(
+      `invalid wait '${String(raw)}'`,
+      "pass --wait as seconds from 0 to 300",
+    );
+  }
+  return n;
+}
+
+export const waitCommand: CommandModule = {
+  spec: {
+    name: "wait",
+    summary: "Wait until the human continues, notes, or asks for help",
+    args: [{ name: "session", required: true, description: "session id" }],
+    flags: [
+      {
+        name: "since",
+        type: "string",
+        description: "return immediately if session version is already past this",
+      },
+      {
+        name: "wait",
+        type: "string",
+        default: "25",
+        description: "seconds to wait before returning timeout",
+      },
+      {
+        name: "full",
+        type: "boolean",
+        default: false,
+        description: "disable truncation on the human event text",
+      },
+    ],
+    examples: [
+      "onlyness-axi wait only-7k2m",
+      "onlyness-axi wait only-7k2m --since 4 --wait 25",
+    ],
+  },
+  async run(parsed) {
+    const id = parsed.positionals[0];
+    const initial = requireSession(id);
+    const waitSec = parseWaitSeconds(parsed.flags["wait"]);
+    const full = Boolean(parsed.flags["full"]);
+    const sinceRaw = parsed.flags["since"];
+    let since: number | undefined;
+    if (typeof sinceRaw === "string" && sinceRaw.trim()) {
+      since = Number(sinceRaw);
+      if (!Number.isInteger(since) || since < 0) {
+        throw new UsageError(
+          `invalid since '${sinceRaw}'`,
+          "pass --since as a session version integer",
+        );
+      }
+    }
+
+    const rootDir = root();
+    let prev = snapshotOf(initial);
+    if (since !== undefined && initial.version > since) {
+      prev = {
+        version: since,
+        step: initial.step,
+        status: initial.status,
+        logLen: 0,
+      };
+    }
+
+    const deadline = Date.now() + waitSec * 1000;
+    let session = initial;
+    let found = detectEvent(prev, session);
+
+    while (!found && Date.now() < deadline) {
+      await sleep(300);
+      session = loadSession(rootDir, initial.id);
+      found = detectEvent(prev, session);
+    }
+
+    const gate = canAdvance(session);
+    const job = nextCoachJob(session.coachBudget.used);
+    const event = found?.event ?? "timeout";
+    const rawText = found?.text ?? "No human continue, note, or help yet.";
+    const text = full ? rawText : truncate(rawText, 280).text;
+
+    print(
+      emitKV([
+        ["session", session.id],
+        ["event", event],
+        ["step", session.step],
+        ["status", session.status],
+        ["version", String(session.version)],
+        ["gate", gate.ok ? "ready" : "blocked"],
+        ["gateReason", gate.reason ?? ""],
+        ["coachBudgetUsed", `${session.coachBudget.used}/${session.coachBudget.max}`],
+        ["coachJob", job ?? "exhausted"],
+        ["coachJobGuidance", coachJobGuidance(session.step, job)],
+        ["text", text],
+      ]),
+    );
+
+    const nextLines: string[] = [];
+    if (event === "timeout") {
+      nextLines.push(`1. onlyness-axi wait ${session.id} --since ${session.version}`);
+      nextLines.push(`2. onlyness-axi status ${session.id}`);
+    } else if (event === "help" || event === "note") {
+      nextLines.push(`1. onlyness-axi coach ${session.id} --text "…"`);
+      nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
+    } else if (gate.ok && session.step !== "done") {
+      nextLines.push(`1. onlyness-axi advance ${session.id}`);
+      nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
+    } else if (session.step === "done") {
+      nextLines.push(`1. onlyness-axi pitch ${session.id} --open`);
+      nextLines.push(`2. onlyness-axi result ${session.id}`);
+    } else {
+      nextLines.push(`1. onlyness-axi status ${session.id}`);
+      nextLines.push(`2. onlyness-axi wait ${session.id} --since ${session.version}`);
+    }
+    print(emitBlock("next", nextLines));
+    return 0;
+  },
+};

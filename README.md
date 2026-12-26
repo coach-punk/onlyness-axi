@@ -7,18 +7,24 @@ Design spec: [docs/superpowers/specs/2026-10-19-onlyness-axi-design.md](docs/sup
 ## Quick start
 
 ```bash
-# no install required (launches local HTTP workshop server automatically)
-npx -y onlyness-axi start --entry blank
-
-# or from a clone
-npm install && npm run build
+# from a clone (prepare builds dist/)
+npm install
 ONLYNESS_NO_BROWSER=1 node bin/onlyness-axi.js start --entry blank
+
+# no global install, from GitHub (until the npm package is published)
+npx -y github:coach-punk/onlyness-axi start --entry blank
+
+# after npm publish
+npx -y onlyness-axi start --entry blank
 
 # headless / sandboxed run without launching a background server
 node bin/onlyness-axi.js start --entry blank --no-server --no-open
 
 # prefill arena from conversation / context
 node bin/onlyness-axi.js prefill <session-id> --industry "used cars" --offering "car vending" --audience "buyers"
+
+# wait until the human clicks Continue, leaves a note, or asks for help
+node bin/onlyness-axi.js wait <session-id>
 
 # inspect current state, live URL, gate, and coach job guidance
 node bin/onlyness-axi.js status <session-id>
@@ -29,13 +35,13 @@ node bin/onlyness-axi.js view <session-id> --bg
 # relay answers in chat or headless mode
 node bin/onlyness-axi.js submit <session-id> --json '{"paradoxAck":true}'
 
-# coach (<=3 turns/step), check rubric, record Pass 2 swap, revise if needed
+# coach (<=3 turns/step); truthmode auto-runs Pass 1 and drafts a rival swap
 node bin/onlyness-axi.js coach <session-id> --text "Who hurts specifically?"
 node bin/onlyness-axi.js truthmode check <session-id>
 node bin/onlyness-axi.js truthmode set-swap <session-id> --text "Rival test..."
 node bin/onlyness-axi.js revise <session-id> off_axis
 
-# after satisfaction on the pitch step:
+# Continue on the pitch step writes pitch.html; regenerate anytime:
 node bin/onlyness-axi.js pitch <session-id> --open
 node bin/onlyness-axi.js result <session-id>
 node bin/onlyness-axi.js end <session-id>   # stops HTTP server + marks ended
@@ -69,6 +75,7 @@ Every workshop mutation regenerates a self-contained `.onlyness/<slug>/workshop.
 | `pitch <session>` | Generate standalone reverse-walk `pitch.html` (`--open`) |
 | `chill <session>` / `resume` | Pause workshop on coach break offer / resume later |
 | `view <session>` | Open or ensure loopback SSE HTTP server (`--bg`, `--port`, `--no-open`) |
+| `wait <session>` | Wait for Continue, a note, or a help request (`--since`, `--wait`) |
 | `result <session>` | Full worksheet + spatial coords + truthmode + `pitchFile` (`--full`) |
 | `end <session>` | Stop local HTTP server and mark session ended |
 | `playbook <id>` | On-demand step / coach / pitch / prune guidance |

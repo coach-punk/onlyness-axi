@@ -116,6 +116,48 @@ describe("steps", () => {
       answers: { stand: { who: "buyers", job: "skip lot", solved: "car arrives" } },
     });
     expect(s.coachBudget).toEqual({ used: 0, max: 3, lastJob: null });
+    expect(s.coachLog.at(-1)?.text).toContain("Stand: buyers hire for skip lot");
+  });
+
+  it("skips coach-log rows for live draft autosaves", () => {
+    let s = createSession({});
+    s.step = "arena";
+    s = applyHumanSubmit(s, {
+      draft: true,
+      arena: { industry: "autos", offering: "tower", audience: "buyers" },
+    });
+    expect(s.arena.industry).toBe("autos");
+    expect(s.coachLog).toHaveLength(0);
+  });
+
+  it("auto-runs rubric and drafts a rival swap when entering truthmode", () => {
+    let s = createSession({});
+    s.step = "onlyness";
+    s.paradoxAck = true;
+    s.arena = { industry: "autos", offering: "car tower", audience: "buyers" };
+    s.answers = {
+      stand: { who: "buyers", job: "skip lot", solved: "car arrives" },
+      axis: {
+        leftPole: "lot",
+        rightPole: "better lot",
+        scale: "lot to better lot",
+        selfX: 70,
+        place: "Position 70/100",
+        rivals: [{ id: "r1", label: "Honest Bob", x: 40 }],
+        ifWin: "price race",
+      },
+      off_axis: {
+        axisLabel: "vending",
+        territory: "glass tower",
+        selfX: 65,
+        selfY: 80,
+      },
+    };
+    s.statement = "I am the only car retailer that sells cars from a vending machine";
+    s = advanceSession(s);
+    expect(s.step).toBe("truthmode");
+    expect(s.truthmode?.verdict).toBeTruthy();
+    expect(s.truthmode?.swap).toContain("Honest Bob is the only");
   });
 
   it("reviseStep transitions back cleanly, preserves work, and clears downstream satisfaction", () => {

@@ -28,6 +28,8 @@ export type HumanSubmitPayload = {
   weakAdvance?: boolean;
   satisfaction?: Partial<PitchSatisfaction>;
   humanMessage?: string;
+  /** Autosave from the live workshop. Updates state without a coach-log row. */
+  draft?: boolean;
 };
 
 export const STEP_ORDER: StepId[] = [
@@ -71,10 +73,78 @@ export function emptyTruthmode(): TruthmodeState {
   };
 }
 
-function humanSubmitSummary(payload: HumanSubmitPayload): string {
-  const keys = Object.keys(payload).filter((k) => k !== "humanMessage");
-  if (keys.length === 0) return "submit: (empty)";
-  return `submit: ${keys.join(", ")}`;
+function clip(text: string, max = 140): string {
+  const trimmed = text.trim().replace(/\s+/g, " ");
+  if (trimmed.length <= max) return trimmed;
+  return `${trimmed.slice(0, max - 1)}…`;
+}
+
+export function defaultRivalSwap(session: Session): string {
+  const stmt = session.statement.trim();
+  if (!stmt) return "";
+  const rivals = session.answers.axis?.rivals;
+  const rivalName =
+    Array.isArray(rivals) && rivals[0]?.label.trim()
+      ? rivals[0].label.trim()
+      : `A generic rival in ${session.arena.industry.trim() || "your category"}`;
+  const swapped = stmt.replace(
+    /^(?:i am|we are|our\s+[a-z0-9'&.-]+\s+is|[a-z0-9'&.-]+(?:\s+[a-z0-9'&.-]+){0,3}\s+(?:is|are))\s+the\s+only\b/i,
+    `${rivalName} is the only`,
+  );
+  return swapped === stmt ? `${rivalName} claims: ${stmt}` : swapped;
+}
+
+function humanSubmitSummary(session: Session, payload: HumanSubmitPayload): string {
+  if (payload.paradoxAck === true) {
+    return "Acknowledged the Pepsi Paradox.";
+  }
+  if (payload.arena) {
+    const a = session.arena;
+    return clip(
+      `Arena: ${a.industry || "-"} / ${a.offering || "-"} / ${a.audience || "-"}`,
+    );
+  }
+  if (payload.answers?.stand) {
+    const s = session.answers.stand ?? {};
+    return clip(
+      `Stand: ${s.who || "-"} hire for ${s.job || "-"}. Solved: ${s.solved || "-"}`,
+    );
+  }
+  if (payload.answers?.axis) {
+    const a = session.answers.axis ?? {};
+    const rivals = Array.isArray(a.rivals)
+      ? a.rivals.map((r) => r.label).join(", ")
+      : "";
+    return clip(
+      `Axis: ${a.leftPole || "bad"} to ${a.rightPole || "better"}${rivals ? ` / rivals ${rivals}` : ""}. If we win: ${a.ifWin || "-"}`,
+    );
+  }
+  if (payload.answers?.off_axis) {
+    const o = session.answers.off_axis ?? {};
+    return clip(
+      `Off-axis: ${o.axisLabel || "new dimension"} / ${o.territory || "-"}`,
+    );
+  }
+  if (typeof payload.statement === "string") {
+    return clip(`Statement: ${payload.statement}`);
+  }
+  if (payload.truthmode) {
+    const t = session.truthmode;
+    return clip(
+      `Truthmode: itch ${t?.itch || "-"} / sticky ${t?.sticky || "-"} / rival ${t?.jackBlack || "-"}`,
+    );
+  }
+  if (payload.satisfaction) {
+    return "Confirmed satisfaction with the workshop beats.";
+  }
+  if (payload.weakAdvance === true) {
+    return "Asked to advance with a weak flag.";
+  }
+  const keys = Object.keys(payload).filter(
+    (k) => k !== "humanMessage" && k !== "draft",
+  );
+  if (keys.length === 0) return "Updated the current step.";
+  return clip(`Updated ${keys.join(", ")}.`);
 }
 
 export function satisfactionComplete(s: PitchSatisfaction): boolean {
@@ -419,30 +489,6 @@ export function applyHumanSubmit(
     ? mergeAnswers(session.answers, payload.answers)
     : session.answers;
 
-  const logEntries = [...session.coachLog];
-  const trimmedMsg =
-    typeof payload.humanMessage === "string" ? payload.humanMessage.trim() : "";
-  const nonMessageKeys = Object.keys(payload).filter(
-    (k) => k !== "humanMessage",
-  );
-
-  if (trimmedMsg) {
-    logEntries.push({
-      at: new Date().toISOString(),
-      step: session.step,
-      role: "human",
-      text: trimmedMsg,
-    });
-  }
-  if (nonMessageKeys.length > 0 || !trimmedMsg) {
-    logEntries.push({
-      at: new Date().toISOString(),
-      step: session.step,
-      role: "human",
-      text: humanSubmitSummary(payload),
-    });
-  }
-
   let next: Session = {
     ...session,
     ...(payload.paradoxAck === true ? { paradoxAck: true } : {}),
@@ -457,8 +503,33 @@ export function applyHumanSubmit(
     ...(truthmode !== null ? { truthmode } : {}),
     ...(payload.weakAdvance === true ? { weakAdvance: true } : {}),
     ...(payload.satisfaction !== undefined ? { satisfaction } : {}),
-    coachLog: logEntries,
   };
+
+  const logEntries = [...session.coachLog];
+  const trimmedMsg =
+    typeof payload.humanMessage === "string" ? payload.humanMessage.trim() : "";
+  const isDraft = payload.draft === true;
+  const nonMessageKeys = Object.keys(payload).filter(
+    (k) => k !== "humanMessage" && k !== "draft",
+  );
+
+  if (trimmedMsg) {
+    logEntries.push({
+      at: new Date().toISOString(),
+      step: session.step,
+      role: "human",
+      text: trimmedMsg,
+    });
+  }
+  if (!isDraft && (nonMessageKeys.length > 0 || !trimmedMsg)) {
+    logEntries.push({
+      at: new Date().toISOString(),
+      step: session.step,
+      role: "human",
+      text: humanSubmitSummary(next, payload),
+    });
+  }
+  next = { ...next, coachLog: logEntries };
 
   const afterBlob = stepAnswerBlob(next);
   next = resetBudgetIfAnswerChanged(next, beforeBlob, afterBlob);
@@ -518,10 +589,12 @@ export function advanceSession(session: Session): Session {
   let truthmode = session.truthmode;
   if (next === "truthmode" && session.statement.trim().length > 0) {
     const { verdict, checks } = runRubric(session.statement, session.arena);
+    const prior = session.truthmode ?? emptyTruthmode();
     truthmode = {
-      ...(session.truthmode ?? emptyTruthmode()),
+      ...prior,
       verdict,
       checks,
+      swap: prior.swap.trim() ? prior.swap : defaultRivalSwap(session),
     };
   }
   return {

@@ -27,6 +27,7 @@ describe("session store", () => {
     root = mkdtempSync(join(tmpdir(), "onlyness-"));
     const s = createSession({ entry: "blank" });
     expect(s.step).toBe("paradox");
+    expect(s.id).toMatch(/^only-[abcdefghjkmnpqrstuvwxyz23456789]{4}$/);
     expect(s.coachBudget.max).toBe(3);
     expect(s.workedExample.name).toBe(DEFAULT_WORKED_EXAMPLE.name);
 

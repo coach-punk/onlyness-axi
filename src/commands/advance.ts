@@ -21,7 +21,7 @@ export const advanceCommand: CommandModule = {
       { name: "session", required: true, description: "session id" },
     ],
     flags: [],
-    examples: ["onlyness-axi advance s-2026-…"],
+    examples: ["onlyness-axi advance only-7k2m"],
   },
   run(parsed) {
     const id = parsed.positionals[0]!;

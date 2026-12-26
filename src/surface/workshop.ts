@@ -204,12 +204,12 @@ ${workshopCss()}
         <div class="session-meta">
           <span class="mono">${escapeHtml(session.id)}</span>
           <span id="header-step-name">${escapeHtml(STEP_LABELS[step])}</span>
-          <span class="mode-badge" id="sync-badge" data-live="${isLive ? "true" : "false"}">${isLive ? "Live SSE sync" : "Standalone canvas"}</span>
+          <span class="mode-badge" id="sync-badge" data-live="${isLive ? "true" : "false"}">${isLive ? "Live" : "Standalone"}</span>
         </div>
       </div>
       <div class="session-meta">
-        <span>Entry: <strong id="entry-kind">${escapeHtml(session.entry)}</strong></span>
-        <span>Coach budget: <strong id="coach-budget-header" class="tabular">${session.coachBudget.used}/${session.coachBudget.max}</strong></span>
+        ${session.entry === "blank" ? "" : `<span>Entry: <strong id="entry-kind">${escapeHtml(session.entry)}</strong></span>`}
+        <span>Coach: <strong id="coach-budget-header" class="tabular">${session.coachBudget.used}/${session.coachBudget.max}</strong></span>
         <div class="header-actions">
           <button type="button" class="btn--ghost btn--compact" id="btn-toggle-tips" aria-pressed="true">Tips: On</button>
           <button type="button" class="btn--secondary btn--compact" id="btn-open-guide" command="show-modal" commandfor="intro-dialog">Guide</button>
@@ -285,8 +285,8 @@ ${workshopCss()}
           <span>I acknowledge the Pepsi Paradox: being measurably better on an existing axis is not onlyness.</span>
         </label>
         <div class="actions-row">
-          <button type="button" class="btn--primary" id="btn-submit-paradox">Save acknowledgment</button>
-          <button type="button" class="btn--secondary${isLive ? "" : " hidden"}" id="btn-next-paradox">Next step</button>
+          <button type="button" class="btn--primary${isLive ? " hidden" : ""}" id="btn-submit-paradox">Save acknowledgment</button>
+          <button type="button" class="btn--primary${isLive ? "" : " hidden"}" id="btn-next-paradox">Continue</button>
         </div>
       </section>
 
@@ -321,8 +321,8 @@ ${workshopCss()}
         </div>
 
         <div class="actions-row">
-          <button type="button" class="btn--primary" id="btn-submit-arena">Save arena</button>
-          <button type="button" class="btn--secondary${isLive ? "" : " hidden"}" id="btn-next-arena">Next step</button>
+          <button type="button" class="btn--primary${isLive ? " hidden" : ""}" id="btn-submit-arena">Save arena</button>
+          <button type="button" class="btn--primary${isLive ? "" : " hidden"}" id="btn-next-arena">Continue</button>
         </div>
       </section>
 
@@ -348,8 +348,8 @@ ${workshopCss()}
           </div>
         </div>
         <div class="actions-row">
-          <button type="button" class="btn--primary" id="btn-submit-stand">Save stand</button>
-          <button type="button" class="btn--secondary${isLive ? "" : " hidden"}" id="btn-next-stand">Next step</button>
+          <button type="button" class="btn--primary${isLive ? " hidden" : ""}" id="btn-submit-stand">Save stand</button>
+          <button type="button" class="btn--primary${isLive ? "" : " hidden"}" id="btn-next-stand">Continue</button>
         </div>
       </section>
 
@@ -398,8 +398,8 @@ ${workshopCss()}
         </div>
 
         <div class="actions-row">
-          <button type="button" class="btn--primary" id="btn-submit-axis">Save axis</button>
-          <button type="button" class="btn--secondary${isLive ? "" : " hidden"}" id="btn-next-axis">Next step</button>
+          <button type="button" class="btn--primary${isLive ? " hidden" : ""}" id="btn-submit-axis">Save axis</button>
+          <button type="button" class="btn--primary${isLive ? "" : " hidden"}" id="btn-next-axis">Continue</button>
           <button type="button" class="btn--ghost" id="btn-revise-from-axis-to-stand">Revise stand</button>
         </div>
       </section>
@@ -441,8 +441,8 @@ ${workshopCss()}
         </div>
 
         <div class="actions-row">
-          <button type="button" class="btn--primary" id="btn-submit-off">Save off-axis leap</button>
-          <button type="button" class="btn--secondary${isLive ? "" : " hidden"}" id="btn-next-off-axis">Next step</button>
+          <button type="button" class="btn--primary${isLive ? " hidden" : ""}" id="btn-submit-off">Save off-axis leap</button>
+          <button type="button" class="btn--primary${isLive ? "" : " hidden"}" id="btn-next-off-axis">Continue</button>
           <button type="button" class="btn--ghost" id="btn-revise-from-off-to-axis">Revise axis</button>
         </div>
       </section>
@@ -494,8 +494,8 @@ ${workshopCss()}
         </div>
 
         <div class="actions-row">
-          <button type="button" class="btn--primary" id="btn-submit-statement">Save statement</button>
-          <button type="button" class="btn--secondary${isLive ? "" : " hidden"}" id="btn-next-onlyness">Next step</button>
+          <button type="button" class="btn--primary${isLive ? " hidden" : ""}" id="btn-submit-statement">Save statement</button>
+          <button type="button" class="btn--primary${isLive ? "" : " hidden"}" id="btn-next-onlyness">Continue</button>
           <button type="button" class="btn--ghost" id="btn-revise-from-only-to-off">Revise off-axis</button>
         </div>
       </section>
@@ -520,7 +520,7 @@ ${workshopCss()}
           <div>
             <label for="tm-swap">Pass 2 adversarial swap (put your claim in a rival’s mouth)</label>
             <textarea id="tm-swap" aria-describedby="tm-swap-hint" placeholder="Rewrite your statement as if your biggest rival claimed it.">${escapeHtml(tm?.swap ?? "")}</textarea>
-            <p id="tm-swap-hint" class="field-hint">Click Generate rival swap to plug in one of your plotted competitors, then edit if needed.</p>
+            <p id="tm-swap-hint" class="field-hint">A rival swap is drafted when you enter Truthmode. Edit it, or generate another competitor.</p>
             <div class="swap-actions">
               <button type="button" class="btn--secondary btn--compact" id="btn-gen-swap">Generate rival swap</button>
               <button type="button" class="btn--ghost btn--compact" id="btn-speak-swap">${ICON_SPEAKER}<span>Read swap aloud</span></button>
@@ -558,8 +558,8 @@ ${workshopCss()}
         </div>
 
         <div class="actions-row">
-          <button type="button" class="btn--primary" id="btn-submit-truthmode">Save truthmode</button>
-          <button type="button" class="btn--secondary${isLive ? "" : " hidden"}" id="btn-next-truthmode">Next step</button>
+          <button type="button" class="btn--primary${isLive ? " hidden" : ""}" id="btn-submit-truthmode">Save truthmode</button>
+          <button type="button" class="btn--primary${isLive ? "" : " hidden"}" id="btn-next-truthmode">Continue</button>
           <button type="button" class="btn--secondary" id="btn-revise-off-axis">Revise off-axis</button>
           <button type="button" class="btn--secondary" id="btn-revise-statement">Revise statement</button>
         </div>
@@ -580,8 +580,8 @@ ${workshopCss()}
           <label class="check-row" id="sat-stmt-row" for="sat-stmt"><input type="checkbox" id="sat-stmt" ${sat.statement ? "checked" : ""} /><span>Satisfied with the final statement wording</span></label>
         </div>
         <div class="actions-row">
-          <button type="button" class="btn--primary" id="btn-submit-satisfaction">Save satisfaction</button>
-          <button type="button" class="btn--secondary${isLive ? "" : " hidden"}" id="btn-next-pitch">Next step</button>
+          <button type="button" class="btn--primary${isLive ? " hidden" : ""}" id="btn-submit-satisfaction">Save satisfaction</button>
+          <button type="button" class="btn--primary${isLive ? "" : " hidden"}" id="btn-next-pitch">Continue</button>
           <button type="button" class="btn--secondary" id="btn-revise-from-pitch">Revise statement</button>
         </div>
       </section>
@@ -666,8 +666,8 @@ ${workshopCss()}
         <p>Complete the active step here. Toggle charts, drag markers on the spatial map, or fill the fields. Watch for the glowing ember ring showing what to click next.</p>
       </div>
       <div class="intro-card">
-        <h3>2. Save vs. Next step</h3>
-        <p>In live mode, Save syncs your draft to the coach while staying on the step, and Next step saves and advances when ready. In standalone mode, Save copies a command to paste into your coach chat.</p>
+        <h3>2. Continue when ready</h3>
+        <p>In live mode, drafts autosave as you type. Click Continue when the step is ready. In standalone mode, Save copies a command to paste into your coach chat.</p>
       </div>
       <div class="intro-card">
         <h3>3. Coach drawer (right)</h3>
@@ -1152,14 +1152,16 @@ ${narratorClientScript()}
       dismissToastByKey("status");
       return;
     }
-    var toastKind = kind === "error" ? "error" : kind === "ok" ? "ok" : "info";
-    var toastTitle = toastKind === "error" ? "Action needed" : toastKind === "ok" ? "Saved" : "Update";
+    if (kind !== "error") {
+      dismissToastByKey("status");
+      return;
+    }
     showToast({
       key: "status",
-      kind: toastKind,
-      title: toastTitle,
+      kind: "error",
+      title: "Action needed",
       message: text,
-      persistent: toastKind === "error",
+      persistent: true,
       durationMs: 6000,
       announce: false
     });
@@ -1186,6 +1188,29 @@ ${narratorClientScript()}
     var node = el(id);
     if (!node || dirtyFields[id] || document.activeElement === node) return;
     if (node.value !== nextVal) node.value = nextVal;
+  }
+
+  var autosaveTimer = null;
+  var autosaveInFlight = false;
+
+  function scheduleAutosave() {
+    if (!cfg.live || !cfg.token) return;
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(function () {
+      autosaveTimer = null;
+      if (autosaveInFlight) {
+        scheduleAutosave();
+        return;
+      }
+      var spec = stepSpec(state.step);
+      if (!spec || !spec.payload) return;
+      var payload = spec.payload;
+      payload.draft = true;
+      autosaveInFlight = true;
+      apiPost("submit", payload)
+        .then(function () { autosaveInFlight = false; })
+        .catch(function () { autosaveInFlight = false; });
+    }, 700);
   }
 
   function saveDraftLocal() {
@@ -1276,6 +1301,10 @@ ${narratorClientScript()}
   }
 
   function submitPayload(payload, stepKeysToClear, okMsg, rethrow) {
+    if (autosaveTimer) {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+    }
     saveDraftLocal();
     if (Array.isArray(stepKeysToClear)) {
       stepKeysToClear.forEach(function (k) { delete dirtyFields[k]; });
@@ -1387,7 +1416,7 @@ ${narratorClientScript()}
             key: "paradox:next",
             cueId: "btn-next-paradox",
             focusId: "btn-next-paradox",
-            message: "Ready to move on. Click 'Next step' to set your market arena."
+            message: "Ready to move on. Click Continue to set your market arena."
           }
         : {
             key: "paradox:save",
@@ -1414,7 +1443,7 @@ ${narratorClientScript()}
             key: "arena:next",
             cueId: "btn-next-arena",
             focusId: "btn-next-arena",
-            message: "Arena ready. Click 'Next step' to move to Step 1, or 'Save arena' to sync a draft."
+            message: "Arena ready. Click Continue to move to Step 1."
           }
         : {
             key: "arena:save",
@@ -1441,7 +1470,7 @@ ${narratorClientScript()}
             key: "stand:next",
             cueId: "btn-next-stand",
             focusId: "btn-next-stand",
-            message: "Stand drafted. Click 'Save stand' for coach review or 'Next step' for the Axis of Better."
+            message: "Stand drafted. Click Continue for the Axis of Better."
           }
         : {
             key: "stand:save",
@@ -1491,7 +1520,7 @@ ${narratorClientScript()}
             key: "axis:next",
             cueId: "btn-next-axis",
             focusId: "btn-next-axis",
-            message: "Axis mapped. Click 'Next step' to step off the axis in 2D."
+            message: "Axis mapped. Click Continue to step off the axis in 2D."
           }
         : {
             key: "axis:save",
@@ -1531,7 +1560,7 @@ ${narratorClientScript()}
             key: "off:next",
             cueId: "btn-next-off-axis",
             focusId: "btn-next-off-axis",
-            message: "Off-axis leap ready. Click 'Next step' to draft your Onlyness statement."
+            message: "Off-axis leap ready. Click Continue to draft your Onlyness statement."
           }
         : {
             key: "off:save",
@@ -1569,7 +1598,7 @@ ${narratorClientScript()}
             key: "only:next",
             cueId: "btn-next-onlyness",
             focusId: "btn-next-onlyness",
-            message: "Statement drafted. Click 'Next step' to run Truthmode stress tests."
+            message: "Statement drafted. Click Continue to run Truthmode stress tests."
           }
         : {
             key: "only:save",
@@ -1621,7 +1650,7 @@ ${narratorClientScript()}
             key: "tm:next",
             cueId: "btn-next-truthmode",
             focusId: "btn-next-truthmode",
-            message: "Truthmode ready. Add optional cuts, then click 'Next step' for the pitch checklist."
+            message: "Truthmode ready. Add optional cuts, then click Continue for the pitch checklist."
           }
         : {
             key: "tm:save",
@@ -1655,7 +1684,7 @@ ${narratorClientScript()}
             key: "pitch:next",
             cueId: "btn-next-pitch",
             focusId: "btn-next-pitch",
-            message: "All five beats confirmed. Click 'Next step' to complete the workshop and build pitch.html."
+            message: "All five beats confirmed. Click Continue to complete the workshop and build pitch.html."
           }
         : {
             key: "pitch:save",
@@ -1682,9 +1711,9 @@ ${narratorClientScript()}
 
   function refreshGuidance(forceToast) {
     var g = updateGuideBannerOnly();
+    dismissToastByKey("step-guide");
     if (!tipsEnabled) {
       applyCue(null, false);
-      dismissToastByKey("step-guide");
       return;
     }
     if (introDialog && introDialog.open) {
@@ -1694,15 +1723,6 @@ ${narratorClientScript()}
     if (forceToast || g.key !== lastGuideKey) {
       lastGuideKey = g.key;
       applyCue(el(g.cueId), true);
-      showToast({
-        key: "step-guide",
-        kind: "guide",
-        title: "Next action",
-        message: g.message,
-        actionLabel: "Show me",
-        onAction: function () { focusAndCueTarget(g.focusId, g.cueId); },
-        persistent: true
-      });
     } else {
       applyCue(el(g.cueId), false);
     }
@@ -1767,6 +1787,8 @@ ${narratorClientScript()}
       if (b2) b2.style.transform = "scaleX(0.35)";
       if (cap) cap.textContent = "Branded choice: 65% pick Coca-Cola despite Pepsi winning the blind sip.";
       speakCue("paradox_branded");
+      saveDraftLocal();
+      scheduleAutosave();
       refreshGuidance(false);
     } else {
       if (l1) l1.textContent = "Pepsi (blind sip)";
@@ -1784,6 +1806,7 @@ ${narratorClientScript()}
   if (paradoxAckBox) {
     paradoxAckBox.addEventListener("change", function () {
       saveDraftLocal();
+      scheduleAutosave();
       refreshGuidance(false);
     });
   }
@@ -1792,6 +1815,8 @@ ${narratorClientScript()}
     var cb = el(id);
     if (cb) {
       cb.addEventListener("change", function () {
+        saveDraftLocal();
+        scheduleAutosave();
         refreshGuidance(false);
       });
     }
@@ -1881,6 +1906,7 @@ ${narratorClientScript()}
           renderAxis1D();
           renderOffAxis2D();
           saveDraftLocal();
+          scheduleAutosave();
           refreshGuidance(false);
         });
         span.appendChild(lbl);
@@ -2009,6 +2035,7 @@ ${narratorClientScript()}
         dragTarget = null;
         try { svg.releasePointerCapture(evt.pointerId); } catch (e) {}
         saveDraftLocal();
+        scheduleAutosave();
       }
     }
     svg.addEventListener("pointerup", endDrag);
@@ -2023,6 +2050,7 @@ ${narratorClientScript()}
         renderAxis1D();
         renderOffAxis2D();
         saveDraftLocal();
+        scheduleAutosave();
       } else if (evt.key === "ArrowRight") {
         evt.preventDefault();
         axisSelfX = clamp(axisSelfX + delta);
@@ -2030,6 +2058,7 @@ ${narratorClientScript()}
         renderAxis1D();
         renderOffAxis2D();
         saveDraftLocal();
+        scheduleAutosave();
       }
     });
   })();
@@ -2067,6 +2096,7 @@ ${narratorClientScript()}
       dragging = false;
       try { svg.releasePointerCapture(evt.pointerId); } catch (e) {}
       saveDraftLocal();
+      scheduleAutosave();
       if (offSelfY >= 60 && !spokenHints.lifted) {
         spokenHints.lifted = true;
         speakCue("off_axis_lifted");
@@ -2099,6 +2129,7 @@ ${narratorClientScript()}
       dirtyFields["off-coords"] = true;
       renderOffAxis2D();
       saveDraftLocal();
+      scheduleAutosave();
       refreshGuidance(false);
     });
   })();
@@ -2117,6 +2148,7 @@ ${narratorClientScript()}
       renderAxis1D();
       renderOffAxis2D();
       saveDraftLocal();
+      scheduleAutosave();
       refreshGuidance(false);
     });
   }
@@ -2211,6 +2243,7 @@ ${narratorClientScript()}
     }
     updateOnlynessPreview();
     saveDraftLocal();
+    scheduleAutosave();
     scheduleGuidanceRefresh();
   }
 
@@ -2241,6 +2274,7 @@ ${narratorClientScript()}
       dirtyFields["statement"] = true;
       updateOnlynessPreview();
       saveDraftLocal();
+      scheduleAutosave();
       scheduleGuidanceRefresh();
     });
   }
@@ -2294,6 +2328,7 @@ ${narratorClientScript()}
         dirtyFields["tm-cuts"] = true;
         renderCuts();
         saveDraftLocal();
+        scheduleAutosave();
       });
       span.appendChild(txt);
       span.appendChild(rm);
@@ -2312,6 +2347,7 @@ ${narratorClientScript()}
       dirtyFields["tm-cuts"] = true;
       renderCuts();
       saveDraftLocal();
+      scheduleAutosave();
     });
   }
 
@@ -2330,6 +2366,7 @@ ${narratorClientScript()}
       if (id === "axis-left-pole" || id === "axis-right-pole") renderAxis1D();
       if (id === "off-axis-label") renderOffAxis2D();
       saveDraftLocal();
+      scheduleAutosave();
       scheduleGuidanceRefresh();
     });
   });
@@ -2526,7 +2563,8 @@ ${narratorClientScript()}
       clearInvalidOnEdit(swapEl);
     }
     saveDraftLocal();
-    setStatus("Drafted adversarial swap using rival '" + rivalName + "'. Click Save truthmode or Next step.", "info");
+    scheduleAutosave();
+    setStatus("Drafted adversarial swap using rival '" + rivalName + "'. Click Continue when the rest of Truthmode is filled.", "info");
     refreshGuidance(false);
     return swapped;
   }
@@ -3082,7 +3120,7 @@ ${narratorClientScript()}
       var badge = el("sync-badge");
       if (badge) {
         badge.setAttribute("data-live", "true");
-        badge.textContent = "Live SSE sync";
+        badge.textContent = "Live";
       }
     };
   }

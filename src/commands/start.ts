@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { CommandModule } from "../cli/router.js";
 import { UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
@@ -7,7 +7,12 @@ import {
   serverPitchUrl,
   serverUrl,
 } from "../server/runtime.js";
-import { createSession, saveSession, writeSeed } from "../session/store.js";
+import {
+  createSession,
+  saveSession,
+  sessionDir,
+  writeSeed,
+} from "../session/store.js";
 import type { EntryKind } from "../session/types.js";
 import { openInBrowser, root, writeWorkshopFile } from "./session-io.js";
 
@@ -110,12 +115,19 @@ export const startCommand: CommandModule = {
     const contextSources: string[] = [];
     if (seedText !== undefined) contextSources.push("seed");
 
-    const session = createSession({
+    const rootDir = root();
+    let session = createSession({
       entry,
       contextSources,
       seedText,
     });
-    const rootDir = root();
+    for (let i = 0; i < 16 && existsSync(sessionDir(rootDir, session.id)); i++) {
+      session = createSession({
+        entry,
+        contextSources,
+        seedText,
+      });
+    }
     saveSession(rootDir, session);
     if (seedText !== undefined) {
       writeSeed(rootDir, session.id, seedText);
@@ -151,7 +163,7 @@ export const startCommand: CommandModule = {
           emitBlock("next", [
             `1. Open ${url} in browser (or forward port ${info.port} if remote)`,
             `2. Gather mutual context; optional: onlyness-axi prefill ${session.id} --industry "…" --offering "…" --audience "…"`,
-            `3. onlyness-axi playbook paradox`,
+            `3. onlyness-axi wait ${session.id}`,
           ]),
         );
         return 0;
@@ -177,7 +189,7 @@ export const startCommand: CommandModule = {
           emitBlock("next", [
             `1. For full macOS browser voice & live sync: onlyness-axi view ${session.id}`,
             `2. Gather mutual context; optional: onlyness-axi prefill ${session.id} --industry "…" --offering "…" --audience "…"`,
-            `3. onlyness-axi playbook paradox`,
+            `3. onlyness-axi wait ${session.id}`,
           ]),
         );
         return 0;
@@ -201,7 +213,7 @@ export const startCommand: CommandModule = {
       emitBlock("next", [
         `1. Gather mutual context; optional: onlyness-axi prefill ${session.id} --industry "…" --offering "…" --audience "…"`,
         `2. Start HTTP server anytime: onlyness-axi view ${session.id}`,
-        `3. onlyness-axi playbook paradox`,
+        `3. onlyness-axi wait ${session.id}`,
       ]),
     );
     return 0;

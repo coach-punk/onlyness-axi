@@ -8,6 +8,7 @@ import {
   advanceSession,
   applyHumanSubmit,
   canAdvance,
+  defaultRivalSwap,
   emptyTruthmode,
   REVISABLE_STEPS,
   reviseStep,
@@ -79,25 +80,30 @@ function ensureTruthmodeRubric(session: Session): {
   session: Session;
   updated: boolean;
 } {
-  if (
-    session.step === "truthmode" &&
-    session.statement.trim().length > 0 &&
-    (!session.truthmode || session.truthmode.verdict === null)
-  ) {
-    const { verdict, checks } = runRubric(session.statement, session.arena);
-    return {
-      session: {
-        ...session,
-        truthmode: {
-          ...(session.truthmode ?? emptyTruthmode()),
-          verdict,
-          checks,
-        },
-      },
-      updated: true,
-    };
+  if (session.step !== "truthmode" || session.statement.trim().length === 0) {
+    return { session, updated: false };
   }
-  return { session, updated: false };
+  const prior = session.truthmode ?? emptyTruthmode();
+  const needsRubric = prior.verdict === null;
+  const needsSwap = !prior.swap.trim();
+  if (!needsRubric && !needsSwap) {
+    return { session, updated: false };
+  }
+  const rubric = needsRubric
+    ? runRubric(session.statement, session.arena)
+    : { verdict: prior.verdict, checks: prior.checks };
+  return {
+    session: {
+      ...session,
+      truthmode: {
+        ...prior,
+        verdict: rubric.verdict,
+        checks: rubric.checks,
+        swap: needsSwap ? defaultRivalSwap(session) : prior.swap,
+      },
+    },
+    updated: true,
+  };
 }
 
 export async function startServer(opts: StartServerOpts): Promise<StartedServer> {

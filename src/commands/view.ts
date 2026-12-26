@@ -46,9 +46,9 @@ export const viewCommand: CommandModule = {
       },
     ],
     examples: [
-      "onlyness-axi view s-2026-…",
-      "onlyness-axi view s-2026-… --bg",
-      "onlyness-axi view s-2026-… --port 7843 --no-open",
+      "onlyness-axi view only-7k2m",
+      "onlyness-axi view only-7k2m --bg",
+      "onlyness-axi view only-7k2m --port 7843 --no-open",
     ],
   },
   async run(parsed) {

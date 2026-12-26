@@ -27,8 +27,8 @@ export const resultCommand: CommandModule = {
       },
     ],
     examples: [
-      "onlyness-axi result s-2026-…",
-      "onlyness-axi result s-2026-… --full",
+      "onlyness-axi result only-7k2m",
+      "onlyness-axi result only-7k2m --full",
     ],
   },
   run(parsed) {

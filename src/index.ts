@@ -16,6 +16,7 @@ import { statusCommand } from "./commands/status.js";
 import { submitCommand } from "./commands/submit.js";
 import { truthmodeCommand } from "./commands/truthmode.js";
 import { viewCommand } from "./commands/view.js";
+import { waitCommand } from "./commands/wait.js";
 
 const registry: Registry = {
   tool: "onlyness-axi",
@@ -35,6 +36,7 @@ const registry: Registry = {
     chill: chillCommand,
     resume: resumeCommand,
     view: viewCommand,
+    wait: waitCommand,
     result: resultCommand,
     end: endCommand,
     playbook: playbookCommand,

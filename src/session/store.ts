@@ -55,9 +55,13 @@ export function sessionDir(rootDir: string, id: string): string {
 }
 
 function slug(): string {
-  const t = new Date().toISOString().replace(/[:.]/g, "-");
-  const r = Math.random().toString(36).slice(2, 6);
-  return `s-${t}-${r}`;
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = randomBytes(4);
+  let suffix = "";
+  for (let i = 0; i < 4; i++) {
+    suffix += alphabet[bytes[i]! % alphabet.length];
+  }
+  return `only-${suffix}`;
 }
 
 export function randomToken(): string {

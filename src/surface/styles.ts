@@ -1727,5 +1727,51 @@ ${SHARED_BASE_CSS}
   color: var(--color-muted);
   min-height: 1.5em;
 }
+
+@media (max-width: 720px) {
+  .stage-shell {
+    padding-bottom: 8.5rem;
+  }
+
+  .stage-header__inner,
+  .stage-layout,
+  .step-rail,
+  .narrator-bar__inner {
+    padding-left: var(--space-sm);
+    padding-right: var(--space-sm);
+  }
+
+  .brand-lockup {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2xs);
+  }
+
+  .session-meta .mono {
+    max-width: 9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .actions-row {
+    position: sticky;
+    bottom: calc(var(--narrator-offset, 6.5rem) + var(--space-xs));
+    z-index: var(--z-raised);
+    padding: var(--space-sm) 0;
+    background: color-mix(in oklab, var(--color-paper) 92%, transparent);
+  }
+
+  .narrator-line {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .toast-item[popover] {
+    inset: auto var(--space-sm) calc(var(--narrator-offset, 6.5rem) + var(--toast-offset, 0px) + 3.25rem) auto;
+    width: min(22rem, calc(100vw - 1.25rem));
+  }
+}
 `;
 }

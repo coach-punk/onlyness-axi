@@ -113,6 +113,10 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("tok_secret_123");
     expect(html).toContain("EventSource");
     expect(html).toContain("/stream");
+    expect(html).toContain(">Continue</button>");
+    expect(html).toContain('id="btn-submit-paradox"');
+    expect(html).toMatch(/id="btn-submit-paradox"[^>]*hidden|hidden[^>]*id="btn-submit-paradox"/);
+    expect(html).not.toContain("Live SSE sync");
     expect(html).not.toMatch(/fetch\(["']\/api\/submit/);
   });
 

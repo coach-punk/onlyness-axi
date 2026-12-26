@@ -12,7 +12,7 @@ export const endCommand: CommandModule = {
       { name: "session", required: true, description: "session id" },
     ],
     flags: [],
-    examples: ["onlyness-axi end s-2026-…"],
+    examples: ["onlyness-axi end only-7k2m"],
   },
   run(parsed) {
     const id = parsed.positionals[0]!;

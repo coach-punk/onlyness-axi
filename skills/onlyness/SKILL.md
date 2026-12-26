@@ -13,8 +13,8 @@ Positioning, USP stuckness, Pepsi Paradox teaching, feature-creep prune, or draf
 
 ## How to run (stateless AXI loop)
 
-- Invoke with `npx -y onlyness-axi` (no global install, no blocking poll loops).
-- **Interaction loop**: `start` (creates session, serves interactive spatial canvas + British narrator over local loopback HTTP SSE `http://127.0.0.1:<port>/s/<token>/` for full macOS Secure Context support, or standalone `workshop.html` with `--no-server`) → gather **mutual context** and `prefill` arena → inspect via `status <id>` or relay chat answers via `submit <id> --json '…'` → coach via `coach <id> --text "…"` → `advance <id>` when gate ready (or `revise <id> <step>` to step back); `end <id>` stops the server.
+- Invoke with `npx -y onlyness-axi` after the package is on npm. Until then: clone, `npm install && npm run build`, then `node bin/onlyness-axi.js`, or `npx -y github:coach-punk/onlyness-axi`.
+- **Interaction loop**: `start` (creates session, serves interactive spatial canvas + British narrator over local loopback HTTP SSE `http://127.0.0.1:<port>/s/<token>/` for full macOS Secure Context support, or standalone `workshop.html` with `--no-server`) → gather **mutual context** and `prefill` arena → `wait <id>` until the human clicks Continue, leaves a note, or asks for help → inspect via `status <id>` or relay chat answers via `submit <id> --json '…'` → coach via `coach <id> --text "…"` → `advance <id>` when gate ready (or `revise <id> <step>` to step back); `end <id>` stops the server. Live workshop autosaves drafts; Continue is the human's step commit.
 - If the background server idles out or only `workshop.html` was opened, run `view <id> --bg` (or `view <id>`) to serve over HTTP.
 - Fetch guidance on demand: `playbook <playbook-id>` (`paradox`, `arena`, `stand`, `axis`, `off-axis`, `onlyness`, `truthmode`, `pitch`, `prune`, `coach`). Do not paste stale playbooks into this skill.
 
@@ -34,7 +34,7 @@ No permanent escape hatch. If the human is hostile, shame-spiraling, or forcing 
 
 ## Pitch deliverable
 
-After truthmode (with Pass 2 `set-swap` recorded), land on `pitch` step. When they confirm satisfaction with stand/axis/off-axis/onlyness/statement, run `pitch <id>` and open `pitch.html` — reverse walk 4→3→2→1 plotted on their 2D spatial map, bookended by the statement.
+Entering truthmode auto-runs Pass 1 and drafts a rival swap. Record or edit the swap, then land on `pitch`. When they confirm satisfaction, Continue writes `pitch.html` automatically; `pitch <id>` regenerates it. The deliverable is a reverse walk 4→3→2→1 plotted on their 2D spatial map, bookended by the statement.
 
 ## Hard rules
 
@@ -44,7 +44,7 @@ After truthmode (with Pass 2 `set-swap` recorded), land on `pitch` step. When th
 ## Commands
 
 ```
-commands[18]{command,summary}:
+commands[19]{command,summary}:
   npx -y onlyness-axi start,Create session + serve local HTTP workshop
   npx -y onlyness-axi status <id>,"Inspect step, gate, coach job, and answers"
   npx -y onlyness-axi prefill <id>,"Prefill arena, contextSources, and specimen"
@@ -58,6 +58,7 @@ commands[18]{command,summary}:
   npx -y onlyness-axi chill <id>,Pause workshop (after coach offers break)
   npx -y onlyness-axi resume <id>,Unpause after chill
   npx -y onlyness-axi view <id>,Open or ensure live SSE HTTP workshop server
+  npx -y onlyness-axi wait <id>,"Wait for Continue, a note, or a help request"
   npx -y onlyness-axi result <id>,Worksheet + statement + truthmode + pitchFile
   npx -y onlyness-axi end <id>,Stop HTTP server and end session
   npx -y onlyness-axi playbook <playbook-id>,Fetch step / coach / prune / pitch guidance

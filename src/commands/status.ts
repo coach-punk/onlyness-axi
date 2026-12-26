@@ -22,8 +22,8 @@ export const statusCommand: CommandModule = {
       },
     ],
     examples: [
-      "onlyness-axi status s-2026-…",
-      "onlyness-axi status s-2026-… --full",
+      "onlyness-axi status only-7k2m",
+      "onlyness-axi status only-7k2m --full",
     ],
   },
   run(parsed) {

@@ -18,6 +18,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "prepare": "tsc",
     "pretest": "npm run build",
     "test": "vitest run",
     "skill:gen": "node scripts/gen-skill.mjs",

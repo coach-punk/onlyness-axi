@@ -395,4 +395,24 @@ describe("onlyness-axi AXI contract and Option B workflow", () => {
     }
     expect(alive).toBe(false);
   });
+
+  it("wait returns immediately when a human submit already landed", () => {
+    const cwd = makeTempCwd();
+    const started = cli(["start", "--entry", "blank", "--no-server", "--no-open"], cwd);
+    expect(started.status).toBe(0);
+    const id = started.stdout.match(/^session:\s*(\S+)/m)![1]!;
+    expect(id).toMatch(/^only-/);
+
+    const submitted = cli(
+      ["submit", id, "--json", '{"paradoxAck":true}'],
+      cwd,
+    );
+    expect(submitted.status).toBe(0);
+
+    const waited = cli(["wait", id, "--since", "1", "--wait", "1"], cwd);
+    expect(waited.status).toBe(0);
+    expect(waited.stdout).toContain("event: note");
+    expect(waited.stdout).toContain("Acknowledged the Pepsi Paradox.");
+    expect(cli(["end", id], cwd).status).toBe(0);
+  });
 });

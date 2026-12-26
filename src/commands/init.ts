@@ -14,7 +14,7 @@ When working on product positioning, USP stuckness, Pepsi Paradox framing, or mi
 1. Start a session: \`npx -y onlyness-axi start --entry blank\` (or \`seed\` / \`prune\`).
 2. Gather mutual context first and prefill arena via \`prefill <id>\`.
 3. Fetch step rules on demand: \`npx -y onlyness-axi playbook <id>\` (\`paradox\`, \`arena\`, \`stand\`, \`axis\`, \`off-axis\`, \`onlyness\`, \`truthmode\`, \`pitch\`, \`prune\`, \`coach\`).
-4. Coach via \`coach <id> --text "…"\` (<=3 turns/step: clarify -> ground -> mirror), inspect with \`status <id>\`, relay chat answers with \`submit <id> --json '…'\`, step back via \`revise <id> <step>\`, or launch live canvas sync with \`view <id>\`.
+4. Coach via \`coach <id> --text "…"\` (<=3 turns/step: clarify -> ground -> mirror), wait for the human with \`wait <id>\`, inspect with \`status <id>\`, relay chat answers with \`submit <id> --json '…'\`, step back via \`revise <id> <step>\`, or launch live canvas sync with \`view <id>\`.
 5. Never skip Act 0 or \`truthmode check\` / \`set-swap\`. Generate \`pitch.html\` after satisfaction.
 ${END_MARKER}`;
 
