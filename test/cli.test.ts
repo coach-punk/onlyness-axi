@@ -642,9 +642,6 @@ describe("onlyness-axi AXI contract and Option B workflow", () => {
     ).toBe(0);
     expect(cli(["advance", id], cwd).status).toBe(0);
     expect(
-      cli(["submit", id, "--json", '{"humanMessage":"arena note"}'], cwd).status,
-    ).toBe(0);
-    expect(
       cli(
         ["prefill", id, "--industry", "autos", "--offering", "cars", "--audience", "buyers"],
         cwd,
@@ -664,6 +661,12 @@ describe("onlyness-axi AXI contract and Option B workflow", () => {
     delete raw.previousStep;
     for (const entry of raw.coachLog) delete entry.version;
     writeFileSync(sessionPath, JSON.stringify(raw, null, 2));
+    expect(
+      cli(
+        ["prefill", id, "--industry", "autos", "--offering", "cars", "--audience", "buyers"],
+        cwd,
+      ).status,
+    ).toBe(0);
 
     const seen: string[] = [];
     let since = "1";

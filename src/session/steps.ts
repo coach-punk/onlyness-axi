@@ -156,6 +156,11 @@ export function nextStep(step: StepId): StepId {
   return STEP_ORDER[Math.min(i + 1, STEP_ORDER.length - 1)]!;
 }
 
+export function priorStep(step: StepId): StepId | undefined {
+  const i = STEP_ORDER.indexOf(step);
+  return i > 0 ? STEP_ORDER[i - 1] : undefined;
+}
+
 function nonEmpty(...vals: string[]): boolean {
   return vals.every((v) => v.trim().length > 0);
 }

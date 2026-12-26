@@ -5,7 +5,7 @@ import { UsageError } from "../output/errors.js";
 import { emitBlock, emitKV, print } from "../output/toon.js";
 import { truncate } from "../output/truncate.js";
 import { coachJobGuidance, nextCoachJob } from "../session/coach.js";
-import { canAdvance } from "../session/steps.js";
+import { canAdvance, priorStep } from "../session/steps.js";
 import { loadSession, sessionDir } from "../session/store.js";
 import type { CoachEntry, Session } from "../session/types.js";
 import { requireSession, root } from "./session-io.js";
@@ -112,17 +112,16 @@ function eventsSince(
   done: ReadonlySet<string>,
 ): FoundEvent[] {
   const events: FoundEvent[] = [];
-  const earlierStep = [...session.coachLog]
-    .reverse()
-    .find((entry) => entry.role === "human" && entry.step !== session.step)?.step;
+  const left = session.previousStep ?? priorStep(session.step);
+  const revised = session.coachLog.at(-1)?.text.startsWith("revised back to") === true;
   const stepChanged =
     typeof session.stepVersion === "number"
       ? Boolean(session.previousStep) && session.previousStep !== session.step
-      : Boolean(earlierStep);
-  if (stepChanged) {
+      : Boolean(left) && !revised;
+  if (stepChanged && left) {
     events.push({
       event: "continue",
-      text: `Moved from ${session.previousStep ?? earlierStep} to ${session.step}.`,
+      text: `Moved from ${left} to ${session.step}.`,
       version: session.stepVersion ?? session.version,
     });
   }

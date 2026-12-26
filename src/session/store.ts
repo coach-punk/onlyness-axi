@@ -14,6 +14,7 @@ import {
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { priorStep } from "./steps.js";
 import type {
   CoachEntry,
   EntryKind,
@@ -292,11 +293,11 @@ function stampSessionWrite(session: Session, disk: DiskMeta | null): void {
     session.stepVersion = disk.stepVersion;
     if (disk.previousStep !== undefined) session.previousStep = disk.previousStep;
   } else {
-    const earlier = [...(session.coachLog ?? [])]
-      .reverse()
-      .find((entry) => entry.role === "human" && entry.step !== session.step)?.step;
-    if (earlier) {
-      session.previousStep = earlier;
+    const left = priorStep(session.step);
+    const revised =
+      session.coachLog.at(-1)?.text.startsWith("revised back to") === true;
+    if (left && !revised) {
+      session.previousStep = left;
       session.stepVersion = disk.version;
     } else {
       delete session.stepVersion;

@@ -102,6 +102,10 @@ export function nextStep(step) {
     const i = STEP_ORDER.indexOf(step);
     return STEP_ORDER[Math.min(i + 1, STEP_ORDER.length - 1)];
 }
+export function priorStep(step) {
+    const i = STEP_ORDER.indexOf(step);
+    return i > 0 ? STEP_ORDER[i - 1] : undefined;
+}
 function nonEmpty(...vals) {
     return vals.every((v) => v.trim().length > 0);
 }
