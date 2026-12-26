@@ -1557,26 +1557,30 @@ html {
   }
 
   .intro-dialog__body {
-    gap: var(--space-sm);
-    padding-top: var(--space-sm);
-    padding-bottom: var(--space-sm);
+    gap: var(--space-xs);
+    padding-top: var(--space-xs);
+    padding-bottom: var(--space-xs);
   }
 
   .intro-card {
-    padding: var(--space-xs) var(--space-sm);
+    padding: 0.4rem var(--space-sm);
   }
 
   .intro-dialog__actions {
+    flex-direction: column;
+    align-items: stretch;
     flex-wrap: nowrap;
-    padding-top: var(--space-sm);
-    padding-bottom: var(--space-sm);
+    padding-top: var(--space-xs);
+    padding-bottom: var(--space-xs);
   }
 
   .intro-dialog__actions button {
-    flex: 1 1 0;
+    flex: 0 0 auto;
+    width: 100%;
     min-width: 0;
     padding-left: var(--space-sm);
     padding-right: var(--space-sm);
+    white-space: nowrap;
   }
 
   .toast-item[popover] {

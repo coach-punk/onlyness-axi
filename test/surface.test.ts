@@ -117,6 +117,9 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("scrollbar-width: none");
     expect(html).toContain("scrollCurrentStepChip");
     expect(html).toContain("flex-wrap: nowrap");
+    expect(html).toContain(".intro-dialog__actions {\n    flex-direction: column;");
+    expect(html).toContain("Start with narrator voice");
+    expect(html).toContain("if (offSelfY < 15)");
     expect(html).toContain("#svg-axis-1d .svg-label");
     expect(html).toContain("font-size: 22px");
     expect(html).toContain("Worked specimen map for");

@@ -1595,7 +1595,7 @@ ${narratorClientScript()}
           message: "Name a new vertical dimension (ritual, feeling, or model) that rivals ignore."
         };
       }
-      if (offSelfY <= 25 && !dirtyFields["off-coords"]) {
+      if (offSelfY < 15) {
         return {
           key: "off:lift",
           cueId: "off-axis-frame",
