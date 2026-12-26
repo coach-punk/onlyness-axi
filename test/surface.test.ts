@@ -240,6 +240,8 @@ describe("narrated spatial surface templates", () => {
   it("ships Brand Book tokens, bundled OFL fonts, phone type floor, and 44px tap targets", () => {
     const html = renderWorkshop(richSession(), { live: true, token: "tok_brand" });
     expect(html).toContain("--color-paper: #F7F8FA");
+    expect(html).toContain("--color-paper-2: #272F29");
+    expect(html).toContain("--color-paper-3: #3A433C");
     expect(html).toContain("--color-ink: #1A221C");
     expect(html).toContain("--color-muted: #5A6B5E");
     expect(html).toContain("--radius-card: 4px");

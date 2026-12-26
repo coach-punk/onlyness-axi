@@ -87,7 +87,7 @@ const KILN_ROOT_TOKENS = `${BRAND_FONT_FACE_CSS}
     color-scheme: dark;
     --color-paper: #1A221C;
     --color-paper-2: #272F29;
-    --color-paper-3: #272F29;
+    --color-paper-3: #3A433C;
     --color-ink: #FFFFFF;
     --color-ink-2: #FFFFFF;
     --color-muted: #9FA3A0;
