@@ -586,6 +586,138 @@ describe("onlyness-axi AXI contract and Option B workflow", () => {
     expect(cli(["end", id], cwd).status).toBe(0);
   });
 
+  it("wait does not repeat a legacy Continue after a later save", () => {
+    const cwd = makeTempCwd();
+    const started = cli(["start", "--entry", "blank", "--no-server", "--no-open"], cwd);
+    expect(started.status).toBe(0);
+    const id = started.stdout.match(/^session:\s*(\S+)/m)![1]!;
+    expect(
+      cli(["submit", id, "--json", '{"paradoxAck":true}'], cwd).status,
+    ).toBe(0);
+    expect(cli(["advance", id], cwd).status).toBe(0);
+
+    const sessionPath = join(cwd, ".onlyness", id, "session.json");
+    const raw = JSON.parse(readFileSync(sessionPath, "utf8")) as {
+      stepVersion?: number;
+      statusVersion?: number;
+      previousStep?: string;
+      coachLog: Array<{ version?: number }>;
+    };
+    delete raw.stepVersion;
+    delete raw.statusVersion;
+    delete raw.previousStep;
+    for (const entry of raw.coachLog) delete entry.version;
+    writeFileSync(sessionPath, JSON.stringify(raw, null, 2));
+
+    let since = "1";
+    let sawContinue = false;
+    for (let i = 0; i < 4; i++) {
+      const waited = cli(["wait", id, "--since", since, "--wait", "1"], cwd);
+      expect(waited.status).toBe(0);
+      if (waited.stdout.includes("event: continue")) sawContinue = true;
+      if (waited.stdout.includes("event: timeout")) break;
+      since = waited.stdout.match(/^version:\s*(\d+)/m)![1]!;
+    }
+    expect(sawContinue).toBe(true);
+
+    expect(
+      cli(
+        ["prefill", id, "--industry", "autos", "--offering", "cars", "--audience", "buyers"],
+        cwd,
+      ).status,
+    ).toBe(0);
+    const again = cli(["wait", id, "--since", since, "--wait", "1"], cwd);
+    expect(again.stdout).toContain("event: timeout");
+    expect(again.stdout).not.toContain("event: continue");
+    expect(cli(["end", id], cwd).status).toBe(0);
+  });
+
+  it("legacy Continue names the step the session left", () => {
+    const cwd = makeTempCwd();
+    const started = cli(["start", "--entry", "blank", "--no-server", "--no-open"], cwd);
+    expect(started.status).toBe(0);
+    const id = started.stdout.match(/^session:\s*(\S+)/m)![1]!;
+    expect(
+      cli(["submit", id, "--json", '{"paradoxAck":true}'], cwd).status,
+    ).toBe(0);
+    expect(cli(["advance", id], cwd).status).toBe(0);
+    expect(
+      cli(["submit", id, "--json", '{"humanMessage":"arena note"}'], cwd).status,
+    ).toBe(0);
+    expect(
+      cli(
+        ["prefill", id, "--industry", "autos", "--offering", "cars", "--audience", "buyers"],
+        cwd,
+      ).status,
+    ).toBe(0);
+    expect(cli(["advance", id], cwd).status).toBe(0);
+
+    const sessionPath = join(cwd, ".onlyness", id, "session.json");
+    const raw = JSON.parse(readFileSync(sessionPath, "utf8")) as {
+      stepVersion?: number;
+      statusVersion?: number;
+      previousStep?: string;
+      coachLog: Array<{ version?: number }>;
+    };
+    delete raw.stepVersion;
+    delete raw.statusVersion;
+    delete raw.previousStep;
+    for (const entry of raw.coachLog) delete entry.version;
+    writeFileSync(sessionPath, JSON.stringify(raw, null, 2));
+
+    const seen: string[] = [];
+    let since = "1";
+    for (let i = 0; i < 5; i++) {
+      const waited = cli(["wait", id, "--since", since, "--wait", "1"], cwd);
+      expect(waited.status).toBe(0);
+      seen.push(waited.stdout);
+      if (waited.stdout.includes("event: timeout")) break;
+      since = waited.stdout.match(/^version:\s*(\d+)/m)![1]!;
+    }
+    const transcript = seen.join("\n");
+    expect(transcript).toContain("Moved from arena to stand.");
+    expect(transcript).not.toContain("Moved from paradox to stand.");
+    expect(cli(["end", id], cwd).status).toBe(0);
+  });
+
+  it("wait catch-up returns a legacy note tied with a pause", () => {
+    const cwd = makeTempCwd();
+    const started = cli(["start", "--entry", "blank", "--no-server", "--no-open"], cwd);
+    expect(started.status).toBe(0);
+    const id = started.stdout.match(/^session:\s*(\S+)/m)![1]!;
+    expect(
+      cli(["submit", id, "--json", '{"paradoxAck":true}'], cwd).status,
+    ).toBe(0);
+    expect(cli(["chill", id], cwd).status).toBe(0);
+
+    const sessionPath = join(cwd, ".onlyness", id, "session.json");
+    const raw = JSON.parse(readFileSync(sessionPath, "utf8")) as {
+      stepVersion?: number;
+      statusVersion?: number;
+      previousStep?: string;
+      coachLog: Array<{ version?: number }>;
+    };
+    delete raw.stepVersion;
+    delete raw.statusVersion;
+    delete raw.previousStep;
+    for (const entry of raw.coachLog) delete entry.version;
+    writeFileSync(sessionPath, JSON.stringify(raw, null, 2));
+
+    const seen: string[] = [];
+    let since = "1";
+    for (let i = 0; i < 4; i++) {
+      const waited = cli(["wait", id, "--since", since, "--wait", "1"], cwd);
+      expect(waited.status).toBe(0);
+      seen.push(waited.stdout);
+      if (waited.stdout.includes("event: timeout")) break;
+      since = waited.stdout.match(/^version:\s*(\d+)/m)![1]!;
+    }
+    const transcript = seen.join("\n");
+    expect(transcript).toContain("Acknowledged the Pepsi Paradox.");
+    expect(transcript).toContain("Session is now paused.");
+    expect(cli(["end", id], cwd).status).toBe(0);
+  });
+
   it("wait --since reports a pause that already landed", () => {
     const cwd = makeTempCwd();
     const started = cli(["start", "--entry", "blank", "--no-server", "--no-open"], cwd);

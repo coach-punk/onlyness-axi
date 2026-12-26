@@ -292,7 +292,15 @@ function stampSessionWrite(session: Session, disk: DiskMeta | null): void {
     session.stepVersion = disk.stepVersion;
     if (disk.previousStep !== undefined) session.previousStep = disk.previousStep;
   } else {
-    delete session.stepVersion;
+    const earlier = [...(session.coachLog ?? [])]
+      .reverse()
+      .find((entry) => entry.role === "human" && entry.step !== session.step)?.step;
+    if (earlier) {
+      session.previousStep = earlier;
+      session.stepVersion = disk.version;
+    } else {
+      delete session.stepVersion;
+    }
   }
   if (!disk || disk.status !== session.status) {
     session.statusVersion = nextVersion;

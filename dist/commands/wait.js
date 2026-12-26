@@ -37,12 +37,25 @@ function noteEvent(entries, session) {
         version,
     };
 }
+function eventKey(found) {
+    if (found.event === "note" || found.event === "help") {
+        return `note:${found.version}`;
+    }
+    return found.event;
+}
 function earliest(events) {
     if (events.length === 0)
         return null;
     return events.reduce((best, event) => event.version < best.version ? event : best);
 }
-function detectEvent(prev, session) {
+function isPending(found, since, done) {
+    if (done.has(eventKey(found)))
+        return false;
+    if (found.version > since)
+        return true;
+    return found.version === since && done.size > 0;
+}
+function detectEvents(prev, session) {
     const events = [];
     if (session.step !== prev.step) {
         events.push({
@@ -61,16 +74,16 @@ function detectEvent(prev, session) {
     const note = noteEvent(session.coachLog.slice(prev.logLen).filter((entry) => entry.role === "human"), session);
     if (note)
         events.push(note);
-    return earliest(events);
+    return events;
 }
-function eventSince(session, since) {
+function eventsSince(session, since, done) {
     const events = [];
-    const earlierStep = session.coachLog.find((entry) => entry.role === "human" && entry.step !== session.step)?.step;
+    const earlierStep = [...session.coachLog]
+        .reverse()
+        .find((entry) => entry.role === "human" && entry.step !== session.step)?.step;
     const stepChanged = typeof session.stepVersion === "number"
-        ? session.stepVersion > since &&
-            Boolean(session.previousStep) &&
-            session.previousStep !== session.step
-        : session.version > since && Boolean(earlierStep);
+        ? Boolean(session.previousStep) && session.previousStep !== session.step
+        : Boolean(earlierStep);
     if (stepChanged) {
         events.push({
             event: "continue",
@@ -79,9 +92,8 @@ function eventSince(session, since) {
         });
     }
     const statusChanged = typeof session.statusVersion === "number"
-        ? session.statusVersion > since &&
-            (session.statusVersion > 1 || session.status !== "active")
-        : session.version > since && session.status !== "active";
+        ? session.statusVersion > 1 || session.status !== "active"
+        : session.status !== "active";
     if (statusChanged) {
         events.push({
             event: "status",
@@ -89,10 +101,20 @@ function eventSince(session, since) {
             version: session.statusVersion ?? session.version,
         });
     }
-    const note = noteEvent(session.coachLog.filter((entry) => entry.role === "human" && noteVersion(entry, session) > since), session);
+    const note = noteEvent(session.coachLog.filter((entry) => {
+        if (entry.role !== "human")
+            return false;
+        const version = noteVersion(entry, session);
+        if (done.has(`note:${version}`))
+            return false;
+        return version > since || (version === since && done.size > 0);
+    }), session);
     if (note)
         events.push(note);
-    return earliest(events);
+    return events;
+}
+function pendingSince(session, since, done) {
+    return earliest(eventsSince(session, since, done).filter((event) => isPending(event, since, done)));
 }
 function waitCursorPath(rootDir, id) {
     return join(sessionDir(rootDir, id), "wait-cursor.json");
@@ -103,16 +125,20 @@ function readWaitCursor(rootDir, id) {
         return undefined;
     try {
         const raw = JSON.parse(readFileSync(path, "utf8"));
-        return typeof raw.version === "number" && Number.isInteger(raw.version)
-            ? raw.version
-            : undefined;
+        if (typeof raw.version !== "number" || !Number.isInteger(raw.version)) {
+            return undefined;
+        }
+        const done = Array.isArray(raw.done)
+            ? raw.done.filter((item) => typeof item === "string")
+            : [];
+        return { version: raw.version, done };
     }
     catch {
         return undefined;
     }
 }
-function writeWaitCursor(rootDir, id, version) {
-    writeFileSync(waitCursorPath(rootDir, id), JSON.stringify({ version }, null, 2), "utf8");
+function writeWaitCursor(rootDir, id, version, done = []) {
+    writeFileSync(waitCursorPath(rootDir, id), JSON.stringify(done.length > 0 ? { version, done } : { version }, null, 2), "utf8");
 }
 function parseWaitSeconds(raw) {
     if (raw === undefined || raw === null || raw === "")
@@ -166,20 +192,27 @@ export const waitCommand = {
             }
         }
         const rootDir = root();
-        const cursor = since ?? readWaitCursor(rootDir, initial.id) ?? 1;
+        const saved = readWaitCursor(rootDir, initial.id);
+        const cursor = since ?? saved?.version ?? 1;
+        const done = new Set(saved && saved.version === cursor ? saved.done : []);
         let session = initial;
-        let found = session.version > cursor ? eventSince(session, cursor) : null;
+        let found = session.version > cursor || done.size > 0
+            ? pendingSince(session, cursor, done)
+            : null;
         if (!found) {
             const prev = snapshotOf(session);
             const deadline = Date.now() + waitSec * 1000;
             while (!found && Date.now() < deadline) {
                 await sleep(300);
                 session = loadSession(rootDir, initial.id);
-                found = detectEvent(prev, session);
+                found = earliest(detectEvents(prev, session).filter((event) => isPending(event, cursor, done)));
             }
         }
         if (found) {
-            writeWaitCursor(rootDir, session.id, found.version);
+            const reported = new Set(done);
+            reported.add(eventKey(found));
+            const siblings = eventsSince(session, found.version, reported).some((event) => event.version === found.version && !reported.has(eventKey(event)));
+            writeWaitCursor(rootDir, session.id, found.version, siblings ? [...reported] : []);
         }
         const gate = canAdvance(session);
         const job = nextCoachJob(session.coachBudget.used);

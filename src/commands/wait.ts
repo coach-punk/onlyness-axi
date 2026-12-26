@@ -58,6 +58,13 @@ function noteEvent(entries: CoachEntry[], session: Session): FoundEvent | null {
   };
 }
 
+function eventKey(found: FoundEvent): string {
+  if (found.event === "note" || found.event === "help") {
+    return `note:${found.version}`;
+  }
+  return found.event;
+}
+
 function earliest(events: FoundEvent[]): FoundEvent | null {
   if (events.length === 0) return null;
   return events.reduce((best, event) =>
@@ -65,7 +72,17 @@ function earliest(events: FoundEvent[]): FoundEvent | null {
   );
 }
 
-function detectEvent(prev: Snapshot, session: Session): FoundEvent | null {
+function isPending(
+  found: FoundEvent,
+  since: number,
+  done: ReadonlySet<string>,
+): boolean {
+  if (done.has(eventKey(found))) return false;
+  if (found.version > since) return true;
+  return found.version === since && done.size > 0;
+}
+
+function detectEvents(prev: Snapshot, session: Session): FoundEvent[] {
   const events: FoundEvent[] = [];
   if (session.step !== prev.step) {
     events.push({
@@ -86,20 +103,22 @@ function detectEvent(prev: Snapshot, session: Session): FoundEvent | null {
     session,
   );
   if (note) events.push(note);
-  return earliest(events);
+  return events;
 }
 
-function eventSince(session: Session, since: number): FoundEvent | null {
+function eventsSince(
+  session: Session,
+  since: number,
+  done: ReadonlySet<string>,
+): FoundEvent[] {
   const events: FoundEvent[] = [];
-  const earlierStep = session.coachLog.find(
-    (entry) => entry.role === "human" && entry.step !== session.step,
-  )?.step;
+  const earlierStep = [...session.coachLog]
+    .reverse()
+    .find((entry) => entry.role === "human" && entry.step !== session.step)?.step;
   const stepChanged =
     typeof session.stepVersion === "number"
-      ? session.stepVersion > since &&
-        Boolean(session.previousStep) &&
-        session.previousStep !== session.step
-      : session.version > since && Boolean(earlierStep);
+      ? Boolean(session.previousStep) && session.previousStep !== session.step
+      : Boolean(earlierStep);
   if (stepChanged) {
     events.push({
       event: "continue",
@@ -109,9 +128,8 @@ function eventSince(session: Session, since: number): FoundEvent | null {
   }
   const statusChanged =
     typeof session.statusVersion === "number"
-      ? session.statusVersion > since &&
-        (session.statusVersion > 1 || session.status !== "active")
-      : session.version > since && session.status !== "active";
+      ? session.statusVersion > 1 || session.status !== "active"
+      : session.status !== "active";
   if (statusChanged) {
     events.push({
       event: "status",
@@ -120,36 +138,68 @@ function eventSince(session: Session, since: number): FoundEvent | null {
     });
   }
   const note = noteEvent(
-    session.coachLog.filter(
-      (entry) => entry.role === "human" && noteVersion(entry, session) > since,
-    ),
+    session.coachLog.filter((entry) => {
+      if (entry.role !== "human") return false;
+      const version = noteVersion(entry, session);
+      if (done.has(`note:${version}`)) return false;
+      return version > since || (version === since && done.size > 0);
+    }),
     session,
   );
   if (note) events.push(note);
-  return earliest(events);
+  return events;
+}
+
+function pendingSince(
+  session: Session,
+  since: number,
+  done: ReadonlySet<string>,
+): FoundEvent | null {
+  return earliest(
+    eventsSince(session, since, done).filter((event) =>
+      isPending(event, since, done),
+    ),
+  );
 }
 
 function waitCursorPath(rootDir: string, id: string): string {
   return join(sessionDir(rootDir, id), "wait-cursor.json");
 }
 
-function readWaitCursor(rootDir: string, id: string): number | undefined {
+type WaitCursor = {
+  version: number;
+  done: string[];
+};
+
+function readWaitCursor(rootDir: string, id: string): WaitCursor | undefined {
   const path = waitCursorPath(rootDir, id);
   if (!existsSync(path)) return undefined;
   try {
-    const raw = JSON.parse(readFileSync(path, "utf8")) as { version?: unknown };
-    return typeof raw.version === "number" && Number.isInteger(raw.version)
-      ? raw.version
-      : undefined;
+    const raw = JSON.parse(readFileSync(path, "utf8")) as {
+      version?: unknown;
+      done?: unknown;
+    };
+    if (typeof raw.version !== "number" || !Number.isInteger(raw.version)) {
+      return undefined;
+    }
+    const done = Array.isArray(raw.done)
+      ? raw.done.filter((item): item is string => typeof item === "string")
+      : [];
+    return { version: raw.version, done };
   } catch {
     return undefined;
   }
 }
 
-function writeWaitCursor(rootDir: string, id: string, version: number): void {
+function writeWaitCursor(
+  rootDir: string,
+  id: string,
+  version: number,
+  done: string[] = [],
+): void {
   writeFileSync(
     waitCursorPath(rootDir, id),
-    JSON.stringify({ version }, null, 2),
+    JSON.stringify(done.length > 0 ? { version, done } : { version }, null, 2),
     "utf8",
   );
 }
@@ -213,10 +263,16 @@ export const waitCommand: CommandModule = {
     }
 
     const rootDir = root();
-    const cursor = since ?? readWaitCursor(rootDir, initial.id) ?? 1;
+    const saved = readWaitCursor(rootDir, initial.id);
+    const cursor = since ?? saved?.version ?? 1;
+    const done = new Set(
+      saved && saved.version === cursor ? saved.done : [],
+    );
     let session = initial;
     let found =
-      session.version > cursor ? eventSince(session, cursor) : null;
+      session.version > cursor || done.size > 0
+        ? pendingSince(session, cursor, done)
+        : null;
 
     if (!found) {
       const prev = snapshotOf(session);
@@ -224,12 +280,27 @@ export const waitCommand: CommandModule = {
       while (!found && Date.now() < deadline) {
         await sleep(300);
         session = loadSession(rootDir, initial.id);
-        found = detectEvent(prev, session);
+        found = earliest(
+          detectEvents(prev, session).filter((event) =>
+            isPending(event, cursor, done),
+          ),
+        );
       }
     }
 
     if (found) {
-      writeWaitCursor(rootDir, session.id, found.version);
+      const reported = new Set(done);
+      reported.add(eventKey(found));
+      const siblings = eventsSince(session, found.version, reported).some(
+        (event) =>
+          event.version === found.version && !reported.has(eventKey(event)),
+      );
+      writeWaitCursor(
+        rootDir,
+        session.id,
+        found.version,
+        siblings ? [...reported] : [],
+      );
     }
 
     const gate = canAdvance(session);
