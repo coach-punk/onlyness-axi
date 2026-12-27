@@ -232,6 +232,8 @@ ${pitchCss()}
         <select id="narrator-voice-select" class="narrator-select"></select>
       </div>
       <p id="narrator-line" class="narrator-caption-banner" aria-live="polite">${escapeHtml(NARRATOR_SCRIPTS.pitch_open)}</p>
+      <p id="narrator-beat-status" class="narrator-beat-status" aria-live="polite"></p>
+      <button type="button" class="btn--secondary" id="narrator-continue" hidden>Tap to continue</button>
     </div>
 
     <figure class="map-panel">
@@ -358,10 +360,12 @@ ${narratorClientScript()}
   var btn = document.getElementById("btn-narrate-pitch");
   if (btn && Array.isArray(data.lines)) {
     btn.addEventListener("click", function () {
-      var fullText = data.lines.join(" ");
       try { localStorage.setItem("onlyness_narrator_audio", "1"); } catch (e) {}
-      if (window.OnlynessNarrator) {
-        window.OnlynessNarrator.say(fullText);
+      if (window.OnlynessNarrator && typeof window.OnlynessNarrator.playTree === "function") {
+        window.OnlynessNarrator.playTree(data.lines);
+        window.OnlynessNarrator.replay();
+      } else if (window.OnlynessNarrator) {
+        window.OnlynessNarrator.say(data.lines.join(" "));
         window.OnlynessNarrator.replay();
       }
     });

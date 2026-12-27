@@ -1,6 +1,6 @@
 import { STEP_ORDER } from "../session/steps.js";
 import { RUBRIC_CLIENT_RULES } from "../truthmode/rubric.js";
-import { narratorClientScript, NARRATOR_SCRIPTS } from "./narrator.js";
+import { narratorClientScript, NARRATOR_SCRIPTS, NARRATOR_TREES } from "./narrator.js";
 import { KILN_FAVICON_HTML, KILN_FONTS_HTML, workshopCss } from "./styles.js";
 function wrapSvgLines(text, maxChars, maxLines = 3) {
     const words = text.trim().split(/\s+/).filter(Boolean);
@@ -63,6 +63,33 @@ const STEP_LABELS = {
     pitch: "Pitch",
     done: "Done",
 };
+const STEP_PROGRESS_NAMES = {
+    paradox: "Paradox",
+    arena: "Arena",
+    stand: "Stand",
+    axis: "Axis of Better",
+    off_axis: "Off-axis",
+    onlyness: "Onlyness",
+    truthmode: "Truthmode",
+    pitch: "Pitch",
+    done: "Done",
+};
+const WORKSHOP_STEP_COUNT = 8;
+function termDef(term, definition) {
+    return `<p class="term-def"><strong>${escapeHtml(term)}:</strong> ${escapeHtml(definition)}</p>`;
+}
+function stepProgressLabel(step) {
+    if (step === "done")
+        return "Workshop complete";
+    const n = Math.min(WORKSHOP_STEP_COUNT, Math.max(1, STEP_ORDER.indexOf(step) + 1));
+    return `Step ${n} of ${WORKSHOP_STEP_COUNT} · ${STEP_PROGRESS_NAMES[step]}`;
+}
+function coachIsPresent(session) {
+    return session.coachLog.some((entry) => entry.role === "coach");
+}
+function coachHasNotes(session) {
+    return session.coachLog.length > 0;
+}
 const ICON_CHECK = `<svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg>`;
 const ICON_WARN = `<svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2.2L14 13H2L8 2.2z"/><path d="M8 6.4v3.2M8 11.4v.4"/></svg>`;
 const ICON_SPEAKER = `<svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M3 5.5v5h2.8L9.5 13V3L5.8 5.5H3zm8.2.3a.75.75 0 0 1 1.06.04 4 4 0 0 1 0 4.32.75.75 0 1 1-1.1-1.02 2.5 2.5 0 0 0 0-2.28.75.75 0 0 1 .04-1.06z"/></svg>`;
@@ -176,6 +203,10 @@ export function renderWorkshop(session, runtime = { live: false, token: "" }) {
     const pitchHref = isLive
         ? `/s/${encodeURIComponent(runtime.token)}/pitch`
         : "./pitch.html";
+    const coachPresent = coachIsPresent(session);
+    const showCoachPanel = coachHasNotes(session) || coachPresent;
+    const initialNarration = NARRATOR_TREES[initialNarratorKey]?.[0] ??
+        NARRATOR_SCRIPTS[initialNarratorKey];
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -205,7 +236,7 @@ ${workshopCss()}
       </div>
       <div class="session-meta">
         ${session.entry === "blank" ? "" : `<span>Entry: <strong id="entry-kind">${escapeHtml(session.entry)}</strong></span>`}
-        <span>Coach: <strong id="coach-budget-header" class="tabular">${session.coachBudget.used}/${session.coachBudget.max}</strong></span>
+        <span id="coach-budget-wrap"${coachPresent ? "" : " hidden"}>Coach: <strong id="coach-budget-header" class="tabular">${session.coachBudget.used}/${session.coachBudget.max}</strong></span>
         <div class="header-actions">
           <button type="button" class="btn--ghost btn--compact" id="btn-toggle-tips" aria-pressed="true">Tips: On</button>
           <button type="button" class="btn--secondary btn--compact" id="btn-open-guide" command="show-modal" commandfor="intro-dialog">Guide</button>
@@ -213,6 +244,7 @@ ${workshopCss()}
       </div>
     </div>
     <nav class="step-rail" aria-label="Workshop steps">
+      <p class="step-progress" id="step-progress">${escapeHtml(stepProgressLabel(step))}</p>
       <ol id="step-rail-list">${stepNavHtml}</ol>
     </nav>
   </header>
@@ -248,8 +280,6 @@ ${workshopCss()}
           <h2 id="h-paradox" tabindex="-1">Act 0: The Pepsi Paradox</h2>
           <span class="field-hint">Why winning the axis of better still loses</span>
         </div>
-        <p class="stage-lead">In blind taste tests, consumers routinely prefer Pepsi. Once they can see the label, preference swings decisively to Coca-Cola. People buy a sticky identity, not a slightly sweeter formula.</p>
-
         <div class="paradox-lab">
           <div>
             <div class="paradox-cups" role="group" aria-label="Taste test perspective">
@@ -275,6 +305,7 @@ ${workshopCss()}
             </svg>
           </div>
         </div>
+        <p class="stage-lead">In blind taste tests, consumers routinely prefer Pepsi. Once they can see the label, preference swings decisively to Coca-Cola. People buy a sticky identity, not a slightly sweeter formula.</p>
 
         <label class="check-row" id="paradox-ack-row" for="paradoxAck">
           <input type="checkbox" id="paradoxAck" ${session.paradoxAck ? "checked" : ""} />
@@ -292,6 +323,15 @@ ${workshopCss()}
           <h2 id="h-arena" tabindex="-1">Act 0: Set the arena</h2>
           <span class="field-hint">Ground coaching in your real market</span>
         </div>
+        <div class="specimen-block">
+          <h3 id="specimen-title">Worked specimen: ${escapeHtml(session.workedExample.name)}</h3>
+          <div class="spatial-frame">
+            ${renderWorkedExampleSvg(session.workedExample)}
+          </div>
+          <p class="field-hint specimen-rivals"><strong>On the axis:</strong> ${escapeHtml(session.workedExample.rivals.map((r) => r.label).join(" · "))}</p>
+          <p class="field-hint"><strong>Stand:</strong> ${escapeHtml(session.workedExample.stand)}</p>
+          <p class="field-hint"><strong>Onlyness:</strong> ${escapeHtml(session.workedExample.statement)}</p>
+        </div>
         <div class="field-grid">
           <div>
             <label for="arena-industry">Industry or category</label>
@@ -305,16 +345,6 @@ ${workshopCss()}
             <label for="arena-audience">Who you sell to</label>
             <input type="text" id="arena-audience" value="${escapeHtml(session.arena.audience)}" placeholder="First-time car buyers avoiding dealerships" />
           </div>
-        </div>
-
-        <div style="margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule);">
-          <h3 id="specimen-title">Worked specimen: ${escapeHtml(session.workedExample.name)}</h3>
-          <div class="spatial-frame">
-            ${renderWorkedExampleSvg(session.workedExample)}
-          </div>
-          <p class="field-hint specimen-rivals"><strong>On the axis:</strong> ${escapeHtml(session.workedExample.rivals.map((r) => r.label).join(" · "))}</p>
-          <p class="field-hint"><strong>Stand:</strong> ${escapeHtml(session.workedExample.stand)}</p>
-          <p class="field-hint"><strong>Onlyness:</strong> ${escapeHtml(session.workedExample.statement)}</p>
         </div>
 
         <div class="actions-row">
@@ -356,17 +386,7 @@ ${workshopCss()}
           <h2 id="h-axis" tabindex="-1">Step 2: The Axis of Better</h2>
           <span class="field-hint">Drop your rivals on the line, then place yourself</span>
         </div>
-        <div class="field-grid field-grid--two">
-          <div>
-            <label for="axis-left-pole">Left pole (bad)</label>
-            <input type="text" id="axis-left-pole" value="${escapeHtml(axis.leftPole ?? "")}" placeholder="Slow, opaque quotes" />
-          </div>
-          <div>
-            <label for="axis-right-pole">Right pole (better)</label>
-            <input type="text" id="axis-right-pole" value="${escapeHtml(axis.rightPole ?? "")}" placeholder="Instant lowest price" />
-          </div>
-        </div>
-
+        ${termDef("Axis of Better", "the usual contest where everyone tries to be a bit better on the same scale.")}
         <div class="spatial-frame">
           <svg id="svg-axis-1d" class="spatial-svg" viewBox="0 0 600 200" role="img" aria-label="Interactive 1D Axis of Better positioning line">
             <title>Axis of Better 1D positioning line</title>
@@ -381,7 +401,18 @@ ${workshopCss()}
           </svg>
           <p id="axis-crowd-status" class="field-hint tabular">Drag You or use Left and Right arrow keys. Position: ${axisSelfX} of 100.</p>
         </div>
+        <div class="field-grid field-grid--two">
+          <div>
+            <label for="axis-left-pole">Left pole (bad)</label>
+            <input type="text" id="axis-left-pole" value="${escapeHtml(axis.leftPole ?? "")}" placeholder="Slow, opaque quotes" />
+          </div>
+          <div>
+            <label for="axis-right-pole">Right pole (better)</label>
+            <input type="text" id="axis-right-pole" value="${escapeHtml(axis.rightPole ?? "")}" placeholder="Instant lowest price" />
+          </div>
+        </div>
 
+        ${termDef("Brad Pitt competitor", "a lookalike rival you add so you can see the crowd on that scale.")}
         <div class="rival-add">
           <label for="rival-new-label" class="visually-hidden">Add a Brad Pitt competitor</label>
           <input type="text" id="rival-new-label" placeholder="Add a competitor (Brad Pitt)" />
@@ -407,11 +438,6 @@ ${workshopCss()}
           <h2 id="h-off-axis" tabindex="-1">Step 3: Step off the axis</h2>
           <span class="field-hint">Drag your marker vertically out of the crowded race</span>
         </div>
-        <div>
-          <label for="off-axis-label">New vertical dimension (ritual, feeling, or model)</label>
-          <input type="text" id="off-axis-label" value="${escapeHtml(off.axisLabel ?? "")}" placeholder="Self-service vending theater instead of dealership negotiation" />
-        </div>
-
         <div class="spatial-frame" id="off-axis-frame">
           <svg id="svg-off-axis-2d" class="spatial-svg" viewBox="0 0 600 348" role="img" aria-label="Interactive 2D spatial map for stepping off the Axis of Better">
             <title>2D Off-Axis Spatial Leap</title>
@@ -430,6 +456,10 @@ ${workshopCss()}
             </g>
           </svg>
           <p id="off-axis-altitude" class="field-hint tabular">Drag You anywhere on the 2D stage or use all four arrow keys. Vertical lift: ${offSelfY}% off the axis.</p>
+        </div>
+        <div>
+          <label for="off-axis-label">New vertical dimension (ritual, feeling, or model)</label>
+          <input type="text" id="off-axis-label" value="${escapeHtml(off.axisLabel ?? "")}" placeholder="Self-service vending theater instead of dealership negotiation" />
         </div>
 
         <div>
@@ -450,6 +480,7 @@ ${workshopCss()}
           <h2 id="h-onlyness" tabindex="-1">Step 4: Draft your Onlyness</h2>
           <span class="field-hint">Paradigm claim with live truthmode lint</span>
         </div>
+        ${termDef("Truthmode", "a stress test that checks whether your claim still holds when a rival tries to say it.")}
 
         <div class="field-grid field-grid--two">
           <div>
@@ -469,6 +500,8 @@ ${workshopCss()}
           <label for="stmt-diff">That-clause (the paradigm hook)</label>
           <input type="text" id="stmt-diff" placeholder="that sells cars from a vending machine" />
         </div>
+        ${termDef("that-clause", "the second half of the onlyness sentence, the part that starts with that.")}
+        ${termDef("paradigm hook", "the unexpected idea that makes the claim different, not just better.")}
 
         <div class="formula-preview" id="statement-live-preview">${escapeHtml(session.statement || "I am the only ______ that ______")}</div>
 
@@ -478,6 +511,7 @@ ${workshopCss()}
         </div>
 
         <ul id="live-lint-list" class="lint-list" aria-label="Live rubric pre-check"></ul>
+        ${termDef("axis cosplay", "wording that only claims to be better on the old scale.")}
 
         <div class="brad-pitt-box">
           <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm);">
@@ -503,6 +537,7 @@ ${workshopCss()}
           <h2 id="h-truthmode" tabindex="-1">Truthmode stress test</h2>
           <span class="field-hint">Rubric, adversarial swap, and cuts</span>
         </div>
+        ${termDef("Pass 2", "the rival-swap test, where you put your claim in a competitor's mouth.")}
 
         <div id="truthmode-verdict-box">${truthmodeServerVerdictHtml(tm)}</div>
         <div class="verdict-actions">
@@ -528,11 +563,13 @@ ${workshopCss()}
         <div class="field-grid">
           <div>
             <label for="tm-itch">Itch: what real buyer frustration did the category ignore?</label>
+            ${termDef("Itch", "the real frustration your buyer already feels before they meet you.")}
             <textarea id="tm-itch" aria-describedby="tm-itch-hint">${escapeHtml(tm?.itch ?? "")}</textarea>
             <p id="tm-itch-hint" class="field-hint">Name the concrete pain or annoyance your buyer already feels before they ever meet you.</p>
           </div>
           <div>
             <label for="tm-sticky">Sticky handle: what single image or phrase will people repeat to a friend?</label>
+            ${termDef("Sticky handle", "the short phrase a friend would repeat when describing you.")}
             <textarea id="tm-sticky" aria-describedby="tm-sticky-hint">${escapeHtml(tm?.sticky ?? "")}</textarea>
             <p id="tm-sticky-hint" class="field-hint">The memorable hook someone says in one breath when describing you (for Carvana, it is the glass car vending machine).</p>
           </div>
@@ -545,6 +582,7 @@ ${workshopCss()}
 
         <div style="margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule);">
           <label for="cut-new-input">${session.entry === "prune" ? "Prune knife (primary focus): if this onlyness were true, what must you cut?" : "Prune knife (optional): what features or audiences would you cut?"}</label>
+          ${termDef("Prune knife", "the list of features or audiences you would cut to keep the claim true.")}
           <div class="rival-add">
             <input type="text" id="cut-new-input" placeholder="Custom enterprise tier, side-by-side quote tables..." />
             <button type="button" class="btn--secondary" id="btn-add-cut">Add cut</button>
@@ -568,6 +606,7 @@ ${workshopCss()}
           <h2 id="h-pitch" tabindex="-1">Confirm pitch satisfaction</h2>
           <span class="field-hint">Confirm every beat before generating pitch.html</span>
         </div>
+        ${termDef("pitch.html", "the shareable page that restates your finished claim and walks the four beats in reverse.")}
         <div class="formula-preview" id="pitch-statement-display">${escapeHtml(session.statement || "No statement yet.")}</div>
         <div class="field-grid">
           <label class="check-row" id="sat-stand-row" for="sat-stand"><input type="checkbox" id="sat-stand" ${sat.stand ? "checked" : ""} /><span>Satisfied with Step 1: Stand (who hurts and solved state)</span></label>
@@ -599,7 +638,7 @@ ${workshopCss()}
       <div id="step-feedback" class="step-feedback" role="status" aria-live="polite" tabindex="-1" data-kind=""></div>
     </main>
 
-    <aside id="coach-rail" class="coach-rail" aria-label="Coaching drawer">
+    <aside id="coach-rail" class="coach-rail${showCoachPanel ? "" : " hidden"}" aria-label="Coaching drawer">
       <section class="well">
         <div class="coach-head">
           <h2>Coach</h2>
@@ -639,9 +678,12 @@ ${workshopCss()}
   <div class="narrator-bar__inner">
     <div class="narrator-caption">
       <span class="narrator-tag">Narrator</span>
-      <p id="narrator-line" class="narrator-line" aria-live="polite">${escapeHtml(NARRATOR_SCRIPTS[initialNarratorKey])}</p>
+      <p id="narrator-line" class="narrator-line" aria-live="polite">${escapeHtml(initialNarration)}</p>
     </div>
     <div class="narrator-controls">
+      <p id="narrator-beat-status" class="narrator-beat-status" aria-live="polite"></p>
+      <button type="button" class="btn--primary btn--compact" id="narrator-continue" hidden>Tap to continue</button>
+      <button type="button" class="btn--ghost btn--compact" id="narrator-expand" aria-expanded="false">Expand</button>
       <label for="narrator-voice-select" class="visually-hidden">Narrator voice</label>
       <select id="narrator-voice-select" class="narrator-select"></select>
       <button type="button" class="btn--secondary btn--compact" id="narrator-toggle" aria-pressed="false">${ICON_SPEAKER}<span data-label="1">Voice off</span></button>
@@ -656,7 +698,9 @@ ${workshopCss()}
     <button type="button" class="btn--ghost btn--compact intro-dialog__close" id="btn-intro-close" aria-label="Close workshop guide">${ICON_CLOSE}</button>
   </div>
   <div class="intro-dialog__body">
-    <p class="stage-lead" style="margin-bottom: 0;">Move from competing on the crowded Axis of Better to an uncontested 2D off-axis claim, stress-test it in Truthmode, and leave with a shareable pitch.</p>
+    <p class="stage-lead" style="margin-bottom: 0;">${coachPresent ? "Move from competing on the crowded Axis of Better to an uncontested 2D off-axis claim, stress-test it in Truthmode, and leave with a shareable pitch." : "You will name who you serve, map the crowded contest, step off that contest, and leave with one sentence only you can say."}</p>
+    ${termDef("Axis of Better", "the usual contest where everyone tries to be a bit better on the same scale.")}
+    ${termDef("Truthmode", "a stress test that checks whether your claim still holds when a rival tries to say it.")}
     <div class="intro-grid">
       <div class="intro-card">
         <h3>1. Workshop stage</h3>
@@ -664,15 +708,15 @@ ${workshopCss()}
       </div>
       <div class="intro-card">
         <h3>2. Continue when ready</h3>
-        <p>In live mode, drafts autosave as you type. Click Continue when the step is ready. In standalone mode, Save copies a command to paste into your coach chat.</p>
+        <p>${coachPresent ? "In live mode, drafts autosave as you type. Click Continue when the step is ready. In standalone mode, Save copies a command to paste into your coach chat." : "Drafts autosave as you type. Click Continue when the step is ready. You can close the page and return to the same place."}</p>
       </div>
       <div class="intro-card">
-        <h3>3. Coach drawer</h3>
-        <p>Read coach notes, track your 3 coaching turns per step, or reply directly if you want pushback or worked examples.</p>
+        <h3>3. ${coachPresent ? "Coach drawer" : "Your notes"}</h3>
+        <p>${coachPresent ? "Read coach notes, track your 3 coaching turns per step, or reply directly if you want pushback or worked examples." : "A coach panel appears only after a note exists. Until then, the workshop stays focused on the current step."}</p>
       </div>
       <div class="intro-card">
         <h3>4. Narrator bar (bottom)</h3>
-        <p>Live captions follow every move. Turn Voice on or click Replay to hear the British narrator aloud.</p>
+        <p>Live captions follow every move. Read each beat, then tap to continue. Turn Voice on or click Replay to hear the British narrator aloud.</p>
       </div>
     </div>
     <ol class="intro-flow" aria-label="Workshop progression">
@@ -703,8 +747,10 @@ ${workshopCss()}
         token: isLive ? runtime.token : "",
         rubricRules: RUBRIC_CLIENT_RULES,
         narratorScripts: NARRATOR_SCRIPTS,
+        narratorTrees: NARRATOR_TREES,
         stepOrder: STEP_ORDER,
         stepLabels: STEP_LABELS,
+        stepProgressNames: STEP_PROGRESS_NAMES,
     })}</script>
 
 <script>
@@ -720,6 +766,7 @@ ${narratorClientScript()}
   var cfg = readJson("runtime-config");
   var rules = cfg.rubricRules || {};
   var scripts = cfg.narratorScripts || {};
+  var trees = cfg.narratorTrees || {};
   var DRAFT_KEY = "onlyness_draft_" + (state.id || "default");
   var INTRO_SEEN_KEY = "onlyness_intro_seen_v1";
   var TIPS_KEY = "onlyness_tips_enabled";
@@ -1327,7 +1374,9 @@ ${narratorClientScript()}
   }
 
   function speakCue(key) {
-    if (window.OnlynessNarrator && scripts[key]) {
+    if (window.OnlynessNarrator && trees[key] && typeof window.OnlynessNarrator.playTree === "function") {
+      window.OnlynessNarrator.playTree(trees[key]);
+    } else if (window.OnlynessNarrator && scripts[key]) {
       window.OnlynessNarrator.say(scripts[key]);
     }
     if (typeof requestAnimationFrame === "function") {
@@ -1335,6 +1384,30 @@ ${narratorClientScript()}
     } else {
       setTimeout(syncNarratorOffset, 20);
     }
+  }
+
+  function updateStepProgress(stepId) {
+    var node = el("step-progress");
+    if (!node) return;
+    if (stepId === "done") {
+      node.textContent = "Workshop complete";
+      return;
+    }
+    var order = cfg.stepOrder || [];
+    var names = cfg.stepProgressNames || {};
+    var idx = order.indexOf(stepId);
+    var n = Math.min(8, Math.max(1, idx + 1));
+    node.textContent = "Step " + n + " of 8 · " + (names[stepId] || stepId);
+  }
+
+  function syncCoachPanel(next) {
+    var log = next && Array.isArray(next.coachLog) ? next.coachLog : [];
+    var hasCoach = log.some(function (entry) { return entry && entry.role === "coach"; });
+    var show = log.length > 0 || hasCoach;
+    var rail = el("coach-rail");
+    if (rail) rail.classList.toggle("hidden", !show);
+    var budgetWrap = el("coach-budget-wrap");
+    if (budgetWrap) budgetWrap.hidden = !hasCoach;
   }
 
   // API transport (authenticated when live, local-first when standalone)
@@ -2854,6 +2927,8 @@ ${narratorClientScript()}
 
     var headerStep = el("header-step-name");
     if (headerStep) headerStep.textContent = labels[next.step] || next.step;
+    updateStepProgress(next.step);
+    syncCoachPanel(next);
 
     order.forEach(function (id, idx) {
       var chip = document.querySelector('[data-step-chip="' + id + '"]');
@@ -3165,6 +3240,11 @@ ${narratorClientScript()}
     runTruthmodeCheck(true);
   }
 
+  speakCue(
+    state.step === "off_axis" ? "off_axis_intro" : state.step === "done" ? "done" : (state.step + "_intro")
+  );
+  syncCoachPanel(state);
+  updateStepProgress(state.step);
   syncNarratorOffset();
   window.addEventListener("resize", syncNarratorOffset);
 
