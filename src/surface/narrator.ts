@@ -324,9 +324,18 @@ export function narratorClientScript(): string {
         if (gen !== speechGen || speechDone) return;
         if (!synth.speaking && !synth.pending) markSpeechDone(gen);
       }, 1800);
-      speechFallback = setTimeout(function () {
-        markSpeechDone(gen);
-      }, Math.max(dwellMs(text), 12000) + 4000);
+      var speechCapAt = Date.now() + Math.max(20000, Math.ceil(String(text).length / (12 * SPEECH_RATE)) * 1000 + 8000);
+      var armSpeechFallback = function () {
+        speechFallback = setTimeout(function () {
+          if (gen !== speechGen || speechDone) return;
+          if (synth && (synth.speaking || synth.pending) && Date.now() < speechCapAt) {
+            armSpeechFallback();
+            return;
+          }
+          markSpeechDone(gen);
+        }, 1000);
+      };
+      speechFallback = setTimeout(armSpeechFallback, Math.max(dwellMs(text), 12000) + 4000);
       synth.speak(utt);
     } catch (e) {
       markSpeechDone(gen);

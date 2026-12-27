@@ -27,6 +27,7 @@ describe("narration trees and human welcome", () => {
     expect(html).toContain("playTree");
     expect(html).toContain("speechGen");
     expect(html).toContain("markSpeechDone");
+    expect(html).toContain("synth.speaking || synth.pending");
     expect(html).not.toContain("utt.rate = 0.93");
   });
 
