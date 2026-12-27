@@ -135,6 +135,9 @@ export function narratorClientScript() {
   var dwellUntil = 0;
   var dwellTimer = null;
   var speechDone = true;
+  var speechGen = 0;
+  var speechWatch = null;
+  var speechFallback = null;
   var PREFERRED = ["daniel", "arthur", "oliver", "george", "ryan", "uk english male", "serena", "martha", "kate"];
   var SPEECH_RATE = 0.78;
   var MIN_DWELL_MS = 5200;
@@ -245,10 +248,31 @@ export function narratorClientScript() {
     syncContinueUi();
   }
 
+  function clearSpeechTimers() {
+    if (speechWatch) {
+      clearTimeout(speechWatch);
+      speechWatch = null;
+    }
+    if (speechFallback) {
+      clearTimeout(speechFallback);
+      speechFallback = null;
+    }
+  }
+
+  function markSpeechDone(gen) {
+    if (gen !== speechGen) return;
+    speechDone = true;
+    clearSpeechTimers();
+    syncContinueUi();
+  }
+
   function speakNow(text) {
     if (!text) return;
     lastText = text;
     setCaption(text);
+    speechGen += 1;
+    var gen = speechGen;
+    clearSpeechTimers();
     speechDone = !enabled || !synth;
     armDwell(text);
     if (!enabled || !synth) return;
@@ -266,17 +290,21 @@ export function narratorClientScript() {
       utt.rate = SPEECH_RATE;
       speechDone = false;
       utt.onend = function () {
-        speechDone = true;
-        syncContinueUi();
+        markSpeechDone(gen);
       };
       utt.onerror = function () {
-        speechDone = true;
-        syncContinueUi();
+        markSpeechDone(gen);
       };
+      speechWatch = setTimeout(function () {
+        if (gen !== speechGen || speechDone) return;
+        if (!synth.speaking && !synth.pending) markSpeechDone(gen);
+      }, 1800);
+      speechFallback = setTimeout(function () {
+        markSpeechDone(gen);
+      }, Math.max(dwellMs(text), 12000) + 4000);
       synth.speak(utt);
     } catch (e) {
-      speechDone = true;
-      syncContinueUi();
+      markSpeechDone(gen);
     }
   }
 
@@ -313,8 +341,8 @@ export function narratorClientScript() {
           if (current) speakNow(current);
         } else if (synth) {
           try { synth.cancel(); } catch (e) {}
-          speechDone = true;
-          syncContinueUi();
+          speechGen += 1;
+          markSpeechDone(speechGen);
         }
       });
     }
@@ -380,6 +408,11 @@ export function narratorClientScript() {
       enabled = true;
       updateToggleUi();
       speakNow(lastText || (document.getElementById("narrator-line") || {}).textContent || "");
+    },
+    enable: function () {
+      enabled = true;
+      try { localStorage.setItem(AUDIO_KEY, "1"); } catch (e) {}
+      updateToggleUi();
     },
     isEnabled: function () { return enabled; },
     setVoice: function (uri) { selectedUri = uri; },

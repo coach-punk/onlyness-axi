@@ -331,9 +331,11 @@ ${narratorClientScript()}
   if (btn && Array.isArray(data.lines)) {
     btn.addEventListener("click", function () {
       try { localStorage.setItem("onlyness_narrator_audio", "1"); } catch (e) {}
+      if (window.OnlynessNarrator && typeof window.OnlynessNarrator.enable === "function") {
+        window.OnlynessNarrator.enable();
+      }
       if (window.OnlynessNarrator && typeof window.OnlynessNarrator.playTree === "function") {
         window.OnlynessNarrator.playTree(data.lines);
-        window.OnlynessNarrator.replay();
       } else if (window.OnlynessNarrator) {
         window.OnlynessNarrator.say(data.lines.join(" "));
         window.OnlynessNarrator.replay();

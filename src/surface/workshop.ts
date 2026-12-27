@@ -2007,11 +2007,14 @@ ${narratorClientScript()}
   function svgPt(svg, evt) {
     var rect = svg.getBoundingClientRect();
     var vb = svg.viewBox.baseVal;
-    var scaleX = vb.width / (rect.width || 1);
-    var scaleY = vb.height / (rect.height || 1);
+    var scale = Math.min((rect.width || 1) / (vb.width || 1), (rect.height || 1) / (vb.height || 1));
+    var drawnW = (vb.width || 1) * scale;
+    var drawnH = (vb.height || 1) * scale;
+    var offsetX = ((rect.width || 1) - drawnW) / 2;
+    var offsetY = ((rect.height || 1) - drawnH) / 2;
     return {
-      x: (evt.clientX - rect.left) * scaleX,
-      y: (evt.clientY - rect.top) * scaleY
+      x: (evt.clientX - rect.left - offsetX) / (scale || 1),
+      y: (evt.clientY - rect.top - offsetY) / (scale || 1)
     };
   }
 

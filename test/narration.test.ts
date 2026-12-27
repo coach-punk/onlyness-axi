@@ -25,7 +25,15 @@ describe("narration trees and human welcome", () => {
     expect(html).toContain("Tap to continue");
     expect(html).toContain("Read this beat");
     expect(html).toContain("playTree");
+    expect(html).toContain("speechGen");
+    expect(html).toContain("markSpeechDone");
     expect(html).not.toContain("utt.rate = 0.93");
+  });
+
+  it("maps letterboxed svg pointers through the drawn viewBox", () => {
+    const html = renderWorkshop(createSession({ entry: "blank" }), { live: true, token: "tok_svg" });
+    expect(html).toContain("var drawnW = (vb.width || 1) * scale;");
+    expect(html).toContain("(evt.clientX - rect.left - offsetX) / (scale || 1)");
   });
 
   it("shows the coach drawer after a coach note exists", () => {
