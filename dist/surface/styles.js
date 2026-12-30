@@ -244,6 +244,10 @@ code, kbd, samp, pre, .mono {
   font-weight: 500;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 button, .btn {
   display: inline-flex;
   align-items: center;
@@ -746,6 +750,11 @@ ${SHARED_BASE_CSS}
   display: block;
   user-select: none;
   touch-action: none;
+}
+
+#svg-off-axis-2d {
+  height: min(38vh, 320px);
+  width: 100%;
 }
 
 .svg-label {
@@ -1494,9 +1503,153 @@ html {
   scroll-padding-top: 7.5rem;
 }
 
+h2,
+.well,
+.stage-head,
+[id^="h-"] {
+  scroll-margin-top: 8.5rem;
+}
+
+.term-def {
+  margin: 0 0 var(--space-sm);
+  color: var(--color-ink-2);
+  font-size: var(--text-body);
+  line-height: 1.45;
+}
+
+.step-progress {
+  display: none;
+  margin: 0;
+  padding: 0 var(--space-sm) var(--space-xs);
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.narrator-beat-status {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+
+#narrator-expand {
+  display: none;
+}
+
+.specimen-block {
+  margin-bottom: var(--space-md);
+}
+
+.coach-rail.hidden,
+#coach-budget-wrap[hidden] {
+  display: none !important;
+}
+
 @media (max-width: 720px) {
+  html {
+    scroll-padding-top: 9.5rem;
+  }
+
+  h2,
+  .well,
+  .stage-head,
+  [id^="h-"] {
+    scroll-margin-top: 9.5rem;
+  }
+
   .stage-shell {
-    padding-bottom: calc(var(--narrator-offset, 8.5rem) + 0.75rem);
+    padding-bottom: calc(var(--narrator-offset, 5.75rem) + 0.75rem);
+  }
+
+  .step-progress {
+    display: block;
+  }
+
+  .step-rail ol {
+    display: none;
+  }
+
+  .brand-lockup h1 {
+    font-size: var(--text-h1);
+  }
+
+  body,
+  .stage-lead,
+  .guide-banner__text,
+  .narrator-line,
+  label,
+  input,
+  textarea,
+  select,
+  button {
+    font-size: var(--text-body);
+  }
+
+  .compass-strip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .compass-item {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--space-xs);
+    align-items: baseline;
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .compass-val {
+    margin-top: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .guide-banner {
+    padding: var(--space-2xs) var(--space-sm);
+  }
+
+  .stage-header__inner {
+    padding-top: var(--space-2xs);
+    padding-bottom: var(--space-2xs);
+  }
+
+  .spatial-frame {
+    padding: var(--space-sm);
+    margin: var(--space-sm) 0;
+  }
+
+  .spatial-svg,
+  #paradox-svg {
+    max-height: 38vh;
+  }
+
+  .narrator-bar:not(.is-expanded) .narrator-line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .narrator-bar:not(.is-expanded) .narrator-select,
+  .narrator-bar:not(.is-expanded) #narrator-replay {
+    display: none;
+  }
+
+  .narrator-bar.is-expanded .narrator-line {
+    white-space: normal;
+    overflow: visible;
+  }
+
+  #narrator-expand {
+    display: inline-flex;
+  }
+
+  #narrator-expand,
+  #narrator-continue {
+    min-height: 44px;
+    min-width: 44px;
   }
 
   .stage-header__inner,
@@ -1604,6 +1757,15 @@ html {
     flex-wrap: nowrap;
   }
 
+  .narrator-bar.is-expanded .narrator-controls {
+    flex-wrap: wrap;
+  }
+
+  .narrator-bar.is-expanded #narrator-continue {
+    flex: 1 1 10rem;
+    white-space: normal;
+  }
+
   .narrator-select {
     display: none;
   }
@@ -1630,7 +1792,9 @@ html {
   }
 
   .intro-flow {
-    display: none;
+    display: grid;
+    gap: var(--space-2xs);
+    padding-left: 1.1rem;
   }
 
   .intro-dialog__head {

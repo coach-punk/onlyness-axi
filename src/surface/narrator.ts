@@ -46,6 +46,98 @@ export const NARRATOR_SCRIPTS = {
 
 export type NarratorCue = keyof typeof NARRATOR_SCRIPTS;
 
+/** Branching caption trees. Each cue is a sequence the listener advances by tap. */
+export const NARRATOR_TREES: Record<NarratorCue, readonly string[]> = {
+  paradox_intro: [
+    NARRATOR_SCRIPTS.paradox_intro,
+    "This opening matters because a brand that merely tastes better still loses if buyers cannot see themselves in it.",
+    "Worked example: Pepsi wins the blind sip, then Coca-Cola wins the moment the label returns. Watch for that reversal, not the score.",
+  ],
+  paradox_blind: [
+    NARRATOR_SCRIPTS.paradox_blind,
+    "Stay with the blind result for a moment. A measurable win on the old contest is exactly the trap this workshop is built to escape.",
+  ],
+  paradox_branded: [
+    NARRATOR_SCRIPTS.paradox_branded,
+    "Watch the chart, not your pride. The lesson is the flip: identity beat a slightly sweeter formula.",
+  ],
+  arena_intro: [
+    NARRATOR_SCRIPTS.arena_intro,
+    "This step matters because coaching without a real market becomes generic advice.",
+    "Worked example: Carvana named used-car retail, a glass pickup tower, and first-time buyers avoiding the lot. Watch for a specific buyer, not everyone.",
+  ],
+  stand_intro: [
+    NARRATOR_SCRIPTS.stand_intro,
+    "Stand comes before solutions so the later map is about a real hurt, not a feature list.",
+    "Worked example: first-time buyers hiring a car without dealer pressure, and solved looks like collecting it from a tower. Watch for the customer's own words.",
+  ],
+  axis_intro: [
+    NARRATOR_SCRIPTS.axis_intro,
+    "The Axis of Better is the usual contest: everyone tries to be a bit better on the same scale.",
+    "Worked example: used-car lots crowd from sketchy curb to discount warehouse. Drop a Brad Pitt competitor, meaning a lookalike rival, then watch the cluster.",
+  ],
+  axis_crowded: [
+    NARRATOR_SCRIPTS.axis_crowded,
+    "That crowding is the point. If a rival can stand where you stand and sound the same, you are still in the old race.",
+  ],
+  off_axis_intro: [
+    NARRATOR_SCRIPTS.off_axis_intro,
+    "This leap matters because onlyness lives off the crowded floor, not a few pixels to the right.",
+    "Worked example: Carvana left the lot contest and owned a glass vending pickup. Watch the vertical lift, not a synonym of faster or cheaper.",
+  ],
+  off_axis_lifted: [
+    NARRATOR_SCRIPTS.off_axis_lifted,
+    "Hold that height. The territory should still make sense if a rival technically scores higher on the old axis.",
+  ],
+  off_axis_low: [
+    NARRATOR_SCRIPTS.off_axis_low,
+    "Pull further up, or rename the vertical dimension so it is a ritual, feeling, or model rivals ignore.",
+  ],
+  onlyness_intro: [
+    NARRATOR_SCRIPTS.onlyness_intro,
+    "The that-clause is the second half of the sentence. The paradigm hook is the unexpected idea inside it.",
+    "Worked example: I am the only car retailer that sells cars from a vending machine. Watch for a claim a rival cannot borrow.",
+  ],
+  onlyness_lint_warn: [
+    NARRATOR_SCRIPTS.onlyness_lint_warn,
+    "Axis cosplay is wording that only claims to be better on the old scale. Replace the adjective with a different contest.",
+  ],
+  onlyness_brad_pitt: [
+    NARRATOR_SCRIPTS.onlyness_brad_pitt,
+    "If Generic Competitor Inc. can read your line without blushing, the sentence is not onlyness yet.",
+  ],
+  truthmode_intro: [
+    NARRATOR_SCRIPTS.truthmode_intro,
+    "Truthmode is the stress test. Pass 2 is the rival swap: put your claim in a competitor's mouth.",
+    "Name the itch, the buyer's real frustration, and the sticky handle, the phrase a friend would repeat. Watch for a claim that survives the swap.",
+  ],
+  truthmode_fail: [
+    NARRATOR_SCRIPTS.truthmode_fail,
+    "A failed check is useful. Revise the off-axis leap or the sentence before you try to pitch it.",
+  ],
+  truthmode_pass: [
+    NARRATOR_SCRIPTS.truthmode_pass,
+    "Now use the prune knife: name what you would cut so the claim stays true.",
+  ],
+  pitch_intro: [
+    NARRATOR_SCRIPTS.pitch_intro,
+    "pitch.html is the shareable page that restates the finished claim and walks the four beats in reverse.",
+    "Watch each checkbox. Confirm only the beats you could defend in a crowded room.",
+  ],
+  pitch_open: [
+    NARRATOR_SCRIPTS.pitch_open,
+    "Stay with the sentence first. Then trace onlyness, off-axis, the refused axis, and the original stand.",
+  ],
+  chill: [
+    NARRATOR_SCRIPTS.chill,
+    "Nothing is lost. The session stays saved, and you may return to the same step.",
+  ],
+  done: [
+    NARRATOR_SCRIPTS.done,
+    "Open the pitch page when you are ready to hear the reverse walk aloud.",
+  ],
+};
+
 /** Browser script driving Web Speech API (deep en-GB voice) + caption bar. */
 export function narratorClientScript(): string {
   return `(function () {
@@ -63,7 +155,17 @@ export function narratorClientScript(): string {
   } catch (e) { selectedUri = ""; }
 
   var lastText = "";
+  var tree = [];
+  var treeIndex = 0;
+  var dwellUntil = 0;
+  var dwellTimer = null;
+  var speechDone = true;
+  var speechGen = 0;
+  var speechWatch = null;
+  var speechFallback = null;
   var PREFERRED = ["daniel", "arthur", "oliver", "george", "ryan", "uk english male", "serena", "martha", "kate"];
+  var SPEECH_RATE = 0.78;
+  var MIN_DWELL_MS = 5200;
 
   function scoreVoice(v) {
     var lang = (v.lang || "").toLowerCase();
@@ -137,10 +239,67 @@ export function narratorClientScript(): string {
     if (el && text) el.textContent = text;
   }
 
+  function dwellMs(text) {
+    var words = String(text || "").trim().split(/\\s+/).filter(Boolean).length;
+    return Math.max(MIN_DWELL_MS, words * 420);
+  }
+
+  function canAdvance() {
+    return Date.now() >= dwellUntil && speechDone;
+  }
+
+  function syncContinueUi() {
+    var btn = document.getElementById("narrator-continue");
+    var status = document.getElementById("narrator-beat-status");
+    var more = treeIndex < tree.length - 1;
+    if (status) {
+      status.textContent = tree.length > 1 ? ("Beat " + (treeIndex + 1) + " of " + tree.length) : "";
+    }
+    if (!btn) return;
+    if (!more) {
+      btn.hidden = true;
+      btn.disabled = true;
+      return;
+    }
+    btn.hidden = false;
+    btn.disabled = !canAdvance();
+    btn.textContent = canAdvance() ? "Tap to continue" : "Read this beat";
+  }
+
+  function armDwell(text) {
+    dwellUntil = Date.now() + dwellMs(text);
+    if (dwellTimer) clearTimeout(dwellTimer);
+    dwellTimer = setTimeout(syncContinueUi, dwellMs(text) + 30);
+    syncContinueUi();
+  }
+
+  function clearSpeechTimers() {
+    if (speechWatch) {
+      clearTimeout(speechWatch);
+      speechWatch = null;
+    }
+    if (speechFallback) {
+      clearTimeout(speechFallback);
+      speechFallback = null;
+    }
+  }
+
+  function markSpeechDone(gen) {
+    if (gen !== speechGen) return;
+    speechDone = true;
+    clearSpeechTimers();
+    syncContinueUi();
+  }
+
   function speakNow(text) {
     if (!text) return;
     lastText = text;
     setCaption(text);
+    speechGen += 1;
+    var gen = speechGen;
+    clearSpeechTimers();
+    speechDone = !enabled || !synth;
+    armDwell(text);
     if (!enabled || !synth) return;
     try {
       synth.cancel();
@@ -153,9 +312,53 @@ export function narratorClientScript(): string {
         utt.lang = "en-GB";
       }
       utt.pitch = 0.86;
-      utt.rate = 0.93;
+      utt.rate = SPEECH_RATE;
+      speechDone = false;
+      utt.onend = function () {
+        markSpeechDone(gen);
+      };
+      utt.onerror = function () {
+        markSpeechDone(gen);
+      };
+      speechWatch = setTimeout(function () {
+        if (gen !== speechGen || speechDone) return;
+        if (!synth.speaking && !synth.pending) markSpeechDone(gen);
+      }, 1800);
+      var speechCapAt = Date.now() + Math.max(20000, Math.ceil(String(text).length / (12 * SPEECH_RATE)) * 1000 + 8000);
+      var armSpeechFallback = function () {
+        speechFallback = setTimeout(function () {
+          if (gen !== speechGen || speechDone) return;
+          if (synth && (synth.speaking || synth.pending) && Date.now() < speechCapAt) {
+            armSpeechFallback();
+            return;
+          }
+          markSpeechDone(gen);
+        }, 1000);
+      };
+      speechFallback = setTimeout(armSpeechFallback, Math.max(dwellMs(text), 12000) + 4000);
       synth.speak(utt);
-    } catch (e) { /* Ignore speech blocked errors gracefully */ }
+    } catch (e) {
+      markSpeechDone(gen);
+    }
+  }
+
+  function showBeat() {
+    if (!tree.length) return;
+    speakNow(tree[treeIndex] || "");
+  }
+
+  function playTree(beats) {
+    tree = Array.isArray(beats) ? beats.filter(Boolean) : [];
+    treeIndex = 0;
+    showBeat();
+  }
+
+  function advanceTree() {
+    if (!canAdvance()) return false;
+    if (treeIndex >= tree.length - 1) return false;
+    treeIndex += 1;
+    showBeat();
+    return true;
   }
 
   function bindControls() {
@@ -172,6 +375,8 @@ export function narratorClientScript(): string {
           if (current) speakNow(current);
         } else if (synth) {
           try { synth.cancel(); } catch (e) {}
+          speechGen += 1;
+          markSpeechDone(speechGen);
         }
       });
     }
@@ -186,6 +391,25 @@ export function narratorClientScript(): string {
         speakNow(current);
       });
     }
+    var cont = document.getElementById("narrator-continue");
+    if (cont) {
+      cont.addEventListener("click", function () {
+        advanceTree();
+      });
+    }
+    var expand = document.getElementById("narrator-expand");
+    if (expand) {
+      expand.addEventListener("click", function () {
+        var bar = document.querySelector(".narrator-bar");
+        if (!bar) return;
+        var open = bar.classList.toggle("is-expanded");
+        expand.setAttribute("aria-expanded", open ? "true" : "false");
+        expand.textContent = open ? "Collapse" : "Expand";
+        if (typeof window.dispatchEvent === "function") {
+          window.dispatchEvent(new Event("resize"));
+        }
+      });
+    }
     var sel = document.getElementById("narrator-voice-select");
     if (sel) {
       sel.addEventListener("change", function () {
@@ -194,6 +418,7 @@ export function narratorClientScript(): string {
         if (enabled && lastText) speakNow(lastText);
       });
     }
+    syncContinueUi();
   }
 
   if (synth && typeof synth.addEventListener === "function") {
@@ -206,14 +431,27 @@ export function narratorClientScript(): string {
   }
 
   window.OnlynessNarrator = {
-    say: function (text) { speakNow(text); },
+    say: function (text) {
+      tree = text ? [text] : [];
+      treeIndex = 0;
+      speakNow(text);
+    },
+    playTree: function (beats) { playTree(beats); },
+    advance: function () { return advanceTree(); },
     replay: function () {
       enabled = true;
       updateToggleUi();
       speakNow(lastText || (document.getElementById("narrator-line") || {}).textContent || "");
     },
+    enable: function () {
+      enabled = true;
+      try { localStorage.setItem(AUDIO_KEY, "1"); } catch (e) {}
+      updateToggleUi();
+    },
     isEnabled: function () { return enabled; },
-    setVoice: function (uri) { selectedUri = uri; }
+    setVoice: function (uri) { selectedUri = uri; },
+    rate: SPEECH_RATE,
+    minDwellMs: MIN_DWELL_MS
   };
 })();`;
 }

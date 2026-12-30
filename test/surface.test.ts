@@ -140,6 +140,8 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain(".brand-lockup h1 {\n    width: 100%;");
     expect(html).toContain(".paradox-lab {\n    margin-top: var(--space-xs);");
     expect(html).toContain("Start with narrator voice");
+    expect(html).toContain("coach panel appears only after a note exists");
+    expect(html).toContain('id="coach-rail" class="coach-rail hidden"');
     expect(html).toContain("if (offSelfY < 15)");
     expect(html).toContain("#svg-axis-1d .svg-label");
     expect(html).toContain("font-size: 22px");
@@ -258,6 +260,22 @@ describe("narrated spatial surface templates", () => {
     expect(html).toContain("data:font/woff2;base64,");
     expect(html).toContain("Your pitch page is ready");
     expect(html).toContain("outlined control showing what to click next");
+    expect(html).toContain("Step 5 of 8");
+    expect(html).toContain('id="step-progress"');
+    expect(html).toContain('id="narrator-continue"');
+    expect(html).toContain("Tap to continue");
+    expect(html).toContain("narratorTrees");
+    expect(html).toContain("playTree");
+    expect(html).toContain("SPEECH_RATE = 0.78");
+    expect(html).toContain("MIN_DWELL_MS = 5200");
+    expect(html).toContain("Axis of Better:</strong>");
+    expect(html).toContain("Brad Pitt competitor:</strong>");
+    expect(html).toContain("that-clause:</strong>");
+    expect(html).toContain("paradigm hook:</strong>");
+    expect(html).toContain("axis cosplay:</strong>");
+    expect(html).toContain("pitch.html:</strong>");
+    expect(html).toContain("scroll-margin-top");
+    expect(html).toContain(".step-rail ol {\n    display: none;");
 
     expect(html).toContain("--text-h1: 2rem");
     expect(html).toContain("--text-h1-desktop: 2.5rem");
